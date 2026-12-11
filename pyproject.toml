@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "property-etl"
+version = "0.1.0"
+description = "Property marketplace crawler with Dagster + dbt (medallion: bronze/silver/gold)"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "dagster>=1.10,<2",
+    "dagster-webserver>=1.10,<2",
+    "dagster-postgres>=0.26",
+    "dagster-dbt>=0.26",
+    "dbt-core>=1.10,<2",
+    "dbt-postgres>=1.9,<2",
+    "curl_cffi>=0.7",
+    "crawlee[beautifulsoup]>=1.11,<2",
+    "scrapling[fetchers]>=0.5.3,<0.6",
+    "playwright>=1.45",
+    "beautifulsoup4>=4.12",
+    "lxml>=5.0",
+    "boto3>=1.34",
+    "psycopg2-binary>=2.9",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.7",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[tool.setuptools.packages.find]
+include = ["property_etl*"]
+
+[tool.setuptools.package-data]
+property_etl = ["storage/sql/*.sql"]
+
+[tool.dagster]
+module_name = "property_etl.definitions"
+code_location_name = "property_etl"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

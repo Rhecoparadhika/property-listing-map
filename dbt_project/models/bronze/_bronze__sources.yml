@@ -1,0 +1,52 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: >
+      Raw layer loaded by Dagster from on-prem object storage (MinIO).
+      Never modified by dbt.
+    schema: bronze
+    loaded_at_field: updated_at
+    freshness:
+      warn_after: { count: 26, period: hour }
+      error_after: { count: 72, period: hour }
+    tables:
+      - name: raw_listings
+        description: One row per (source, listing, content version) with raw JSONB payload.
+        columns:
+          - name: raw_id
+            tests: [unique, not_null]
+          - name: source_name
+            tests: [not_null]
+          - name: listing_id
+            tests: [not_null]
+          - name: record_hash
+            tests: [not_null]
+          - name: payload
+            tests: [not_null]
+          - name: inserted_at
+            tests: [not_null]
+          - name: updated_at
+            tests: [not_null]
+
+      - name: crawl_batches
+        description: Audit table - one row per crawl batch (website x Dagster run).
+        loaded_at_field: updated_at
+        columns:
+          - name: batch_id
+            tests: [unique, not_null]
+
+      - name: raw_listing_details
+        description: >
+          One row per (source, listing, detail-page content version) with the parsed
+          detail page as raw JSONB (description, attributes, GPS, nearby places, flags).
+          http_status 404/410 rows mark listings taken down by the site.
+        columns:
+          - name: raw_detail_id
+            tests: [unique, not_null]
+          - name: source_name
+            tests: [not_null]
+          - name: listing_id
+            tests: [not_null]
+          - name: payload
+            tests: [not_null]

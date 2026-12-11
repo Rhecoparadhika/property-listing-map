@@ -1,0 +1,170 @@
+version: 2
+
+models:
+  - name: stg_raw_listings
+    description: Bronze JSONB payload flattened into columns. Still raw strings; one row per version.
+    columns:
+      - name: raw_id
+        tests: [unique, not_null]
+
+  - name: slv_listings
+    description: >
+      Cleaned & conformed listings - latest version per (source_name, listing_id).
+      Prices parsed to IDR, specs (bedrooms, bathrooms, LT/LB) extracted, location split.
+    columns:
+      - name: listing_sk
+        description: md5(source_name|listing_id)
+        tests: [unique, not_null]
+      - name: source_name
+        tests: [not_null]
+      - name: listing_id
+        tests: [not_null]
+      - name: listing_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["sale", "rent"]
+      - name: rent_period
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["yearly", "monthly", "weekly", "daily", "unknown"]
+      - name: price_idr
+        description: Price in IDR (numeric) parsed from strings like "Rp 1,5 Miliar".
+      - name: electricity_va
+        description: PLN electricity in VA ("listrik 2.200 VA"). NULL = not mentioned in the ad.
+      - name: certificate
+        description: Land title from the ad text. NULL = not mentioned.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["SHM", "HGB", "Strata Title", "Hak Pakai", "PPJB", "AJB", "Girik/Letter C"]
+      - name: has_building_permit
+        description: true when IMB / PBG is mentioned; NULL = not mentioned.
+      - name: floors
+        description: Storeys of a house ("2 lantai", "1,5 lantai"). NULL for apartments / not mentioned.
+      - name: unit_floor
+        description: Floor of an apartment unit ("lantai 12"). Apartments only.
+      - name: carport_count
+        description: Cars that fit in carport + garage (Rumah123 card icon, else ad text).
+      - name: has_carport
+        description: true when a carport/garage is mentioned; NULL = not mentioned.
+      - name: furnishing
+        description: Furnishing from the ad text.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["Full Furnished", "Semi Furnished", "Unfurnished"]
+      - name: facing
+        description: Direction the house faces (hadap).
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["Utara", "Selatan", "Timur", "Barat", "Timur Laut", "Barat Laut", "Tenggara", "Barat Daya"]
+      - name: water_source
+        description: Water source from the ad text.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["PDAM", "Sumur/Air Tanah", "PDAM + Sumur"]
+      - name: property_condition
+        description: New / second-hand / under construction.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["Baru", "Second", "Inden"]
+      - name: is_auction
+        description: Bank / auction-house listing ("lelang"); usually priced below market.
+      - name: kpr_available
+        description: true = mortgage (KPR) possible, false = cash only, NULL = not mentioned.
+      - name: is_negotiable
+        description: true = "nego", false = "harga mati" / "no nego", NULL = not mentioned.
+      - name: road_width_cars
+        description: Cars that fit side by side on the road in front ("row jalan 2 mobil").
+      - name: near_school
+        description: >
+          true when the ad mentions it, or (detail page) a place of that kind is within 2 km.
+          Same for near_toll / near_campus / near_hospital / near_shopping /
+          near_public_transport / near_airport. NULL = not mentioned / unknown.
+      - name: quality_flags
+        description: >
+          Comma separated row checks: test_listing, missing_price, price_out_of_range,
+          sale_price_too_low (not auctions), rent_price_too_high, implausible_area,
+          building_much_larger_than_land, missing_location, no_listing_url, removed_from_site.
+      - name: has_detail
+        description: The listing's detail page has been crawled (structured specs available).
+      - name: listing_updated_at
+        description: Date the ad was last updated on the site ("Diperbarui 12/10/2026", "3 minggu yang lalu").
+      - name: first_seen_at
+        tests: [not_null]
+      - name: last_seen_at
+        tests: [not_null]
+      - name: inserted_at
+        description: First time the listing landed in silver (preserved across incremental runs).
+        tests: [not_null]
+      - name: updated_at
+        description: Last time the row was (re)processed by dbt.
+        tests: [not_null]
+
+  - name: stg_raw_listing_details
+    description: Bronze detail-page payload flattened into columns. Still raw; one row per version.
+    columns:
+      - name: raw_detail_id
+        tests: [unique, not_null]
+
+  - name: slv_listing_details
+    description: >
+      Latest detail page per listing, typed and conformed across Rumah123 / 99.co / Lamudi:
+      full description, GPS, certificate, electricity, floors, carport/garage, maid rooms,
+      road width, facing, furnishing, water source, building year, deal terms, facilities.
+      is_removed = the last fetch answered 404/410 (listing taken down).
+    columns:
+      - name: listing_sk
+        tests: [unique, not_null]
+      - name: listing_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["sale"]
+      - name: certificate
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["SHM", "HGB", "Strata Title", "Hak Pakai", "PPJB", "AJB", "Girik/Letter C"]
+      - name: latitude
+        description: WGS84 latitude; NULL when outside Indonesia or the site's lat = long glitch.
+      - name: market_type
+        description: 99.co primary (new) / secondary market -> Baru / Second.
+      - name: cross_post_listing_id
+        description: Rumah123 id of the same ad when 99.co marks it as a cross-post.
+      - name: inserted_at
+        tests: [not_null]
+
+  - name: slv_listing_poi
+    description: >
+      Nearby places per listing (latest detail page): name, category, group
+      (education, healthcare, transport, shopping, leisure, worship, toll, other) and
+      distance in km (from the site, or computed from coordinates for Lamudi).
+    columns:
+      - name: listing_sk
+        tests: [not_null]
+      - name: poi_group
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["education", "healthcare", "transport", "shopping", "leisure", "worship", "toll", "other"]
+
+  - name: slv_listings_analytics
+    description: >
+      CLEAN analysis-ready view: for-sale listings only, no quality-flagged rows, no price-per-m2
+      outliers (vs. city median), one row per unique ad (cross-site / re-posted duplicates merged,
+      see duplicate_ads). Logical column order, no pipeline-internal columns.
+      Exported to exports/latest/silver/slv_listings_analytics.csv.
+    columns:
+      - name: listing_sk
+        tests: [unique, not_null]
+      - name: listing_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["sale"]

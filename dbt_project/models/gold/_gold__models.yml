@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: dim_location
+    description: Location dimension (country > province > city > district).
+    columns:
+      - name: location_sk
+        tests: [unique, not_null]
+
+  - name: dim_source
+    description: Marketplace (website) dimension with crawl health KPIs.
+    columns:
+      - name: source_sk
+        tests: [unique, not_null]
+
+  - name: fct_listings
+    description: >
+      Listing fact table, one row per listing: specs (card + detail page), nearby places,
+      deal terms, price per m2 vs. city median, cross-site duplicates (99.co listings
+      cross-posted from Rumah123), quality flags, active flag and days on market.
+    columns:
+      - name: listing_sk
+        tests: [unique, not_null]
+      - name: location_sk
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_sk
+      - name: source_sk
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_source')
+                field: source_sk
+
+  - name: fct_listing_price_history
+    description: Price changes per listing (from snapshot snp_listing_price).
+    columns:
+      - name: price_history_sk
+        tests: [unique, not_null]
+
+  - name: agg_price_by_location
+    description: Median/avg price and price per m2 of active listings by city & property type.
+    columns:
+      - name: agg_sk
+        tests: [unique, not_null]
+
+  - name: qa_listings_review
+    description: >
+      Listings that need a human look (test ads, impossible prices/areas, price per m2
+      < 0.2x or > 5x the city median). Excluded from agg_price_by_location.
+    columns:
+      - name: listing_sk
+        tests: [unique, not_null]
+      - name: quality_flags
+        tests: [not_null]
+
+  - name: agg_daily_source_stats
+    description: Daily crawl KPIs per website.
+    columns:
+      - name: daily_stats_sk
+        tests: [unique, not_null]

@@ -1,0 +1,13 @@
+version: 2
+
+seeds:
+  - name: city_province_mapping
+    description: Reference data - city -> province / region (extend as needed).
+    config:
+      column_types:
+        city: text
+        province: text
+        region: text
+    columns:
+      - name: city
+        tests: [unique, not_null]

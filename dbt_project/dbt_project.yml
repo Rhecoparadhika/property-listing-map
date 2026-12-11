@@ -1,0 +1,52 @@
+name: property_dw
+version: "1.0.0"
+config-version: 2
+profile: property_dw
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+analysis-paths: ["analyses"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Local timezone used to derive dates (keep in sync with TIMEZONE in .env)
+  timezone: Asia/Jakarta
+  # A listing not seen for this many days is considered inactive (gold)
+  stale_after_days: 7
+  # Sanity bounds for prices (IDR) - outside -> flagged as invalid
+  min_valid_price_idr: 1000000          # 1 juta
+  max_valid_price_idr: 1000000000000    # 1 triliun
+  # Areas below this are treated as typos when computing price per m2
+  min_valid_area_m2: 10
+  # Room counts above this are treated as parse errors (-> NULL)
+  max_valid_rooms: 30
+  # Price per m2 outlier vs. the median of the same city & property type (needs >= N listings)
+  price_m2_outlier_low: 0.2
+  price_m2_outlier_high: 5
+  price_m2_outlier_min_listings: 5
+
+models:
+  property_dw:
+    +persist_docs:
+      relation: true
+      columns: true
+    silver:
+      +schema: silver
+      +tags: ["silver"]
+    gold:
+      +schema: gold
+      +materialized: table
+      +tags: ["gold"]
+
+seeds:
+  property_dw:
+    +schema: silver
+    +tags: ["silver", "reference"]
+
+snapshots:
+  property_dw:
+    +tags: ["silver", "history"]

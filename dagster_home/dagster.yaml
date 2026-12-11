@@ -1,0 +1,25 @@
+# Dagster instance config (DAGSTER_HOME=./dagster_home).
+# Run / event / schedule storage in Postgres instead of local SQLite.
+storage:
+  postgres:
+    postgres_db:
+      hostname:
+        env: POSTGRES_HOST
+      port:
+        env: POSTGRES_PORT
+      username:
+        env: POSTGRES_USER
+      password:
+        env: POSTGRES_PASSWORD
+      db_name:
+        env: DAGSTER_PG_DB
+
+concurrency:
+  runs:
+    max_concurrent_runs: 2
+  # Max parallel crawl assets (they share the "crawler" pool) -> polite & low RAM
+  pools:
+    default_limit: 2
+
+telemetry:
+  enabled: false

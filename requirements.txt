@@ -1,0 +1,19 @@
+# Same as pyproject.toml - for `pip install -r requirements.txt`
+dagster>=1.10,<2
+dagster-webserver>=1.10,<2
+dagster-postgres>=0.26
+dagster-dbt>=0.26
+dbt-core>=1.10,<2
+dbt-postgres>=1.9,<2
+curl_cffi>=0.7
+crawlee[beautifulsoup]>=1.11,<2
+scrapling[fetchers]>=0.5.3,<0.6
+playwright>=1.45
+beautifulsoup4>=4.12
+lxml>=5.0
+boto3>=1.34
+psycopg2-binary>=2.9
+pydantic>=2.6
+pydantic-settings>=2.7
+python-dotenv>=1.0
+pytest>=8

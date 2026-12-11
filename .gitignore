@@ -1,0 +1,24 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# dbt
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+logs/
+
+# dagster (keep dagster.yaml)
+dagster_home/*
+!dagster_home/dagster.yaml
+
+# local crawl debug output
+output/
+
+# local CSV exports
+exports/
