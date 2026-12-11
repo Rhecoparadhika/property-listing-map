@@ -173,6 +173,10 @@ and pushed separately. Public CSVs include listing fields and omit agent contact
 descriptions, and raw card text. This requires the local `.tmp_publish/property-listing-map` clone
 to remain available and authenticated for `git push`.
 
+The per-website batches read from `silver.slv_all_listings_export`, which keeps sale and rent
+ads plus records still needing QA in the requested 26-column layout. Use
+`silver.slv_listings_analytics` / `gold.fct_listings` for the stricter deduplicated market view.
+
 To continue an interrupted crawl from its last persisted listing page, pass its batch ID from
 `bronze.crawl_batches`:
 
