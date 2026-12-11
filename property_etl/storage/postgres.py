@@ -41,12 +41,12 @@ returning (xmax = 0) as inserted
 
 # Listings whose detail page should be (re)fetched, most useful first:
 #   1. never fetched  2. card content changed since the last fetch  3. older than N days
-# Listings without a native id (h_<hash>: no detail URL on the card) are skipped.
+# Synthetic IDs are valid detail targets when a detail URL is present on the card.
 _DETAIL_TARGETS_SQL = f"""
 with cards as (
     select distinct on (listing_id) listing_id, listing_url, record_hash, last_seen_at
     from {C.SCHEMA_BRONZE}.{C.BRONZE_TABLE_RAW_LISTINGS}
-    where source_name = %(source)s and listing_id not like 'h\\_%%' and listing_url is not null
+    where source_name = %(source)s and listing_url is not null
     order by listing_id, last_seen_at desc
 ),
 details as (
