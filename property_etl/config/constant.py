@@ -198,6 +198,7 @@ EXPORT_TABLES: tuple[str, ...] = (
     # silver
     "silver.slv_listings_analytics",  # one analysis-ready file (logical column order)
     "silver.slv_listings",
+    "silver.slv_all_listings_export",  # all listings in the user-facing normalized schema
     "silver.slv_listing_details",
     "silver.slv_listing_poi",
     # gold
@@ -231,37 +232,20 @@ WEBSITES: list[SiteConfig] = [
         display_name="OLX Indonesia",
         base_url="https://www.olx.co.id",
         start_urls=(
-            StartUrl("https://www.olx.co.id/jual-rumah_c5158", "house", ListingType.SALE),
-            StartUrl("https://www.olx.co.id/dijual-apartemen_c5160", "apartment", ListingType.SALE),
-            StartUrl("https://www.olx.co.id/jual-ruko_c5157", "shophouse", ListingType.SALE),
-            StartUrl("https://www.olx.co.id/jual-tanah_c5161", "land", ListingType.SALE),
-            StartUrl("https://www.olx.co.id/disewakan-rumah_c5159", "house", ListingType.RENT),
-            StartUrl("https://www.olx.co.id/disewakan-apartemen_c5162", "apartment", ListingType.RENT),
+            StartUrl("https://www.olx.co.id/amp/dijual-rumah-apartemen_c5158/", "house", ListingType.SALE),
+            StartUrl("https://www.olx.co.id/amp/disewakan-rumah-apartemen_c5160/", "house", ListingType.RENT),
+            StartUrl("https://www.olx.co.id/amp/tanah_c4827/", "land", ListingType.SALE),
+            StartUrl("https://www.olx.co.id/amp/dijual-bangunan-komersil_c5154/", "commercial", ListingType.SALE),
+            StartUrl("https://www.olx.co.id/amp/disewakan-bangunan-komersil_c5156/", "commercial", ListingType.RENT),
         ),
-        # DISABLED by default: as of 2026-11 olx.co.id answers automated clients with a
-        # bot-challenge page (headless Chromium: ERR_HTTP2_PROTOCOL_ERROR, curl_cffi:
-        # meta-refresh interstitial). Enable only if you have permission / a sanctioned
-        # access path; then check the selectors below against the live page.
-        enabled=False,
-        fetcher=FetcherType.PLAYWRIGHT,  # client-side rendered + "load more"
-        pagination=PaginationConfig(
-            mode="load_more",
-            load_more_selector='button[data-aut-id="btnLoadMore"]',
-        ),
-        max_pages=3,
-        wait_for_selector='li[data-aut-id="itemBox"]',
+        enabled=True,
+        fetcher=FetcherType.CURL_CFFI,
+        pagination=PaginationConfig(mode="query", param="page", start=1),
+        max_pages=1,
         listing_id_regex=r"-iid-(\d+)",
+        detail_parser="property_etl.crawlers.details.BaseDetailParser",
         crawler_class="property_etl.crawlers.sites.olx.OlxCrawler",
-        selectors={
-            "listing_card": 'li[data-aut-id="itemBox"]',
-            "title": '[data-aut-id="itemTitle"]',
-            "price": '[data-aut-id="itemPrice"]',
-            "location": '[data-aut-id="item-location"]',
-            "specs": '[data-aut-id="itemDetails"]',
-            "posted_at": '[data-aut-id="item-location"] + span, span._2jcGx',
-            "url": "a@href",
-            "image_url": "img@src",
-        },
+        selectors={},
     ),
     # ----------------------------------------------------------- Rumah123 ----
     SiteConfig(
@@ -451,7 +435,7 @@ WEBSITES: list[SiteConfig] = [
         name="cariproperti",
         display_name="CariProperti",
         base_url="https://cariproperti.com",
-        start_urls=(StartUrl("https://cariproperti.com/", "property", ListingType.SALE),),
+        start_urls=(StartUrl("https://cariproperti.com/bandung", "house", ListingType.SALE),),
         fetcher=FetcherType.CURL_CFFI,
         pagination=PaginationConfig(mode="query", param="page", start=1),
         max_pages=1,
@@ -489,23 +473,15 @@ WEBSITES: list[SiteConfig] = [
     SiteConfig(
         name="era",
         display_name="ERA Indonesia",
-        base_url="https://eraindonesia.com",
-        start_urls=(
-            StartUrl("https://eraindonesia.com/properties?advanced=1&method=buy", "property", ListingType.SALE),
-            StartUrl("https://eraindonesia.com/properties?advanced=1&method=rent", "property", ListingType.RENT),
-        ),
+        base_url="https://properti.eraindonesia.com",
+        start_urls=(StartUrl("https://properti.eraindonesia.com/properti", "property", ListingType.SALE),),
         fetcher=FetcherType.CURL_CFFI,
         pagination=PaginationConfig(mode="query", param="page", start=1),
         max_pages=1,
-        listing_id_regex=r"/properties/([^/?#]+)",
-        selectors={
-            "listing_card": "[class*='property-card'], [class*='PropertyCard'], article",
-            "title": "h2, h3, h4",
-            "price": "[class*='price'], [class*='Price']",
-            "location": "[class*='location'], [class*='Location']",
-            "url": "a[href*='/properties/']@href",
-            "image_url": "img@src",
-        },
+        listing_id_regex=r"/properti/(O\d+)",
+        detail_parser="property_etl.crawlers.sites.era.EraDetailParser",
+        crawler_class="property_etl.crawlers.sites.era.EraCrawler",
+        selectors={},
     ),
     # ---------------------------------------------------------- Ray White ---
     SiteConfig(
@@ -533,25 +509,27 @@ WEBSITES: list[SiteConfig] = [
     SiteConfig(
         name="knightfrank",
         display_name="Knight Frank Indonesia",
-        base_url="https://www.knightfrank.co.id",
+        base_url="https://api-v2.web.prd-knightfrank.com",
         start_urls=(
-            StartUrl("https://www.knightfrank.co.id/properties/hunian/Dijual/indonesia/semua-tipe/semua-kamar-tidur", "property", ListingType.SALE),
-            StartUrl("https://www.knightfrank.co.id/properties/hunian/Disewakan/indonesia/semua-tipe/semua-kamar-tidur", "property", ListingType.RENT),
-            StartUrl("https://www.knightfrank.co.id/properties/komersial/Dijual/indonesia/all-types/semua-lantai", "property", ListingType.SALE),
-            StartUrl("https://www.knightfrank.co.id/properties/komersial/Disewakan/indonesia/all-types/semua-lantai", "property", ListingType.RENT),
+            StartUrl("https://api-v2.web.prd-knightfrank.com/properties/search?cachetoken=www.knightfrank.co.id%7Cid&slug=indonesia&distance=0&propertyTypes=semua-tipe&filterCurrency=IDR&order=desdate&resultType=Full&floorDistributionMax=1000&landAreaDistributionMax=250&select=Full&currency=IDR&availability=any&division=Residential&type=Sales&floorAreaMeasurementUnit=sqm&landAreaMeasurementUnit=acres&limit=48&offset=0", "residential", ListingType.SALE),
+            StartUrl("https://api-v2.web.prd-knightfrank.com/properties/search?cachetoken=www.knightfrank.co.id%7Cid&slug=indonesia&distance=0&propertyTypes=semua-tipe&filterCurrency=IDR&order=desdate&resultType=Full&floorDistributionMax=1000&landAreaDistributionMax=250&select=Full&currency=IDR&availability=any&division=Residential&type=Lettings&floorAreaMeasurementUnit=sqm&landAreaMeasurementUnit=acres&limit=48&offset=0", "residential", ListingType.RENT),
+            StartUrl("https://api-v2.web.prd-knightfrank.com/properties/search?cachetoken=www.knightfrank.co.id%7Cid&slug=indonesia&distance=0&propertyTypes=semua-tipe&filterCurrency=IDR&order=desdate&resultType=Full&floorDistributionMax=1000&landAreaDistributionMax=250&select=Full&currency=IDR&availability=any&division=Commercial&type=Sales&floorAreaMeasurementUnit=sqm&landAreaMeasurementUnit=acres&limit=48&offset=0", "commercial", ListingType.SALE),
+            StartUrl("https://api-v2.web.prd-knightfrank.com/properties/search?cachetoken=www.knightfrank.co.id%7Cid&slug=indonesia&distance=0&propertyTypes=semua-tipe&filterCurrency=IDR&order=desdate&resultType=Full&floorDistributionMax=1000&landAreaDistributionMax=250&select=Full&currency=IDR&availability=any&division=Commercial&type=Lettings&floorAreaMeasurementUnit=sqm&landAreaMeasurementUnit=acres&limit=48&offset=0", "commercial", ListingType.RENT),
         ),
         fetcher=FetcherType.CURL_CFFI,
         pagination=PaginationConfig(mode="query", param="page", start=1),
         max_pages=1,
-        use_jsonld_fallback=True,
-        selectors={
-            "listing_card": "[class*='property-card'], [class*='PropertyCard'], article",
-            "title": "h2, h3, h4",
-            "price": "[class*='price'], [class*='Price']",
-            "location": "[class*='location'], [class*='Location']",
-            "url": "a[href*='/properties/']@href",
-            "image_url": "img@src",
+        listing_id_regex=r"(.+)",
+        crawler_class="property_etl.crawlers.sites.knightfrank.KnightFrankCrawler",
+        extra_headers={
+            "x-kf-appname": "KnightFrank.OneCms.Search",
+            "x-kf-host": "www.knightfrank.co.id",
+            "Accept": "application/json",
+            "Accept-Language": "id",
+            "Origin": "https://www.knightfrank.co.id",
+            "Referer": "https://www.knightfrank.co.id/properties/",
         },
+        selectors={},
     ),
     # ----------------------------------------------- TEMPLATE (disabled) -----
     # Copy this block to add a new marketplace. With crawler_class=None the

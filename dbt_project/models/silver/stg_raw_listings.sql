@@ -26,6 +26,8 @@ select
     nullif(trim(payload ->> 'agent_name'), '')     as agent_name_raw,
     nullif(trim(payload ->> 'posted_at'), '')      as posted_at_raw,
     nullif(trim(payload ->> 'description'), '')    as description_raw,
+    nullif(trim(payload ->> 'project_name'), '')   as project_name_raw,
+    nullif(trim(payload ->> 'facilities'), '')     as facilities_raw,
     nullif(trim(payload ->> 'image_url'), '')      as image_url,
     coalesce(listing_url, payload ->> 'url')       as listing_url,
     payload ->> '_card_text'                       as card_text,

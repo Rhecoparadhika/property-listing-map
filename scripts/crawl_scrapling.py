@@ -12,6 +12,7 @@ is used to bypass challenges; a blocked site is recorded and skipped.
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import re
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse, urlunparse
@@ -24,6 +25,7 @@ from property_etl.config import constant as C
 from property_etl.config.models import ListingType, StartUrl
 from property_etl.config.settings import get_settings
 from property_etl.crawlers.base import BlockedError, GenericCrawler
+from property_etl.crawlers.registry import build_crawler
 from property_etl.crawlers.fetchers import FetchResult
 from property_etl.storage import ObjectStorageClient, PostgresClient
 from property_etl.utils.time import local_today, utc_now
@@ -61,6 +63,27 @@ def _page_number(url: str, param: str) -> int:
         return max(1, int(value))
     except (TypeError, ValueError):
         return 1
+
+
+def _knightfrank_page_number(url: str) -> int:
+    query = parse_qs(urlparse(url).query)
+    try:
+        offset = int(query.get("offset", ["0"])[0])
+        limit = max(1, int(query.get("limit", ["48"])[0]))
+        return offset // limit + 1
+    except (TypeError, ValueError):
+        return 1
+
+
+def _knightfrank_next_page(html: str, current_url: str) -> str | None:
+    """Read API pagination metadata; Knight Frank uses offset/limit, not page=N."""
+    try:
+        payload = json.loads(html)
+        next_offset = int(payload.get("Offset", 0)) + int(payload.get("Limit", 0))
+        total = int(payload.get("Total", 0))
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return None
+    return _query_page(current_url, "offset", next_offset) if next_offset < total else None
 
 
 def _find_next_page(soup: BeautifulSoup, current_url: str, page_param: str) -> str | None:
@@ -180,7 +203,7 @@ def crawl_site(site_name: str, max_pages: int, storage, postgres, settings,
 
     log = logging.getLogger(f"scrapling.{site.name}")
     log.setLevel(getattr(logging, settings.log_level.upper(), logging.INFO))
-    etl = GenericCrawler(site, settings, log, batch_id)
+    etl = build_crawler(site, settings, log, batch_id)
     seeds = {start.url: start for start in site.start_urls}
     resume_progress = (
         _resume_progress(postgres, site.name, resume_batch_id)
@@ -239,17 +262,26 @@ def crawl_site(site_name: str, max_pages: int, storage, postgres, settings,
                     break
                 progress = resume_progress.get(seed.url)
                 if progress:
-                    next_page = progress["max_page"] + 1
-                    resume_url = _query_page(
-                        progress["page_url"], site.pagination.param, next_page
-                    )
+                    if site.name == "knightfrank":
+                        query = parse_qs(urlparse(progress["page_url"]).query)
+                        limit = int(query.get("limit", ["48"])[0])
+                        resume_url = _query_page(
+                            progress["page_url"], "offset", progress["max_page"] * limit
+                        )
+                        next_page = progress["max_page"] + 1
+                    else:
+                        next_page = progress["max_page"] + 1
+                        resume_url = _query_page(
+                            progress["page_url"], site.pagination.param, next_page
+                        )
                     logger.info(
                         "Resuming %s from page %s (last persisted page %s)",
                         seed.url, next_page, progress["max_page"],
                     )
                 else:
                     resume_url = seed.url
-                yield Request(resume_url, callback=self.parse, meta={"start_url": seed.url})
+                yield Request(resume_url, callback=self.parse, headers=site.extra_headers,
+                              meta={"start_url": seed.url})
 
         async def parse(self, response: Response):
             if state["blocked"]:
@@ -264,7 +296,10 @@ def crawl_site(site_name: str, max_pages: int, storage, postgres, settings,
                 listing_type = ListingType.RENT if "sewa" in parts else ListingType.SALE
                 property_type = parts[2] if len(parts) > 2 else "property"
                 start = StartUrl(seed_url, property_type, listing_type)
-            page_number = _page_number(url, site.pagination.param)
+            page_number = (
+                _knightfrank_page_number(url) if site.name == "knightfrank"
+                else _page_number(url, site.pagination.param)
+            )
             page_counts[seed_url] = page_counts.get(seed_url, 0) + 1
             html = response.body.decode("utf-8", errors="replace")
             state["pages_ok"] += 1
@@ -326,12 +361,15 @@ def crawl_site(site_name: str, max_pages: int, storage, postgres, settings,
             if max_pages and page_counts[seed_url] >= max_pages:
                 return
 
-            next_url = _find_next_page(soup, url, site.pagination.param)
-            if not next_url and site.pagination.mode == "query":
+            next_url = (
+                _knightfrank_next_page(html, url) if site.name == "knightfrank"
+                else _find_next_page(soup, url, site.pagination.param)
+            )
+            if not next_url and site.pagination.mode == "query" and site.name != "knightfrank":
                 next_url = _query_page(seed_url, site.pagination.param, page_number + 1)
             if next_url and next_url != url:
-                yield response.follow(
-                    next_url,
+                yield Request(
+                    next_url, headers=site.extra_headers,
                     callback=self.parse,
                     meta={"start_url": seed_url},
                 )

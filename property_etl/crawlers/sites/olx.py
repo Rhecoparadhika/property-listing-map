@@ -1,4 +1,4 @@
-"""OLX Indonesia: client-side rendered list with a 'Muat lainnya' (load more) button."""
+"""OLX Indonesia's public AMP category pages (static HTML, numbered pages)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ from bs4 import BeautifulSoup
 
 from property_etl.config.models import StartUrl
 from property_etl.crawlers.base import BaseCrawler
-from property_etl.crawlers.fetchers import BaseFetcher, FetchResult, PlaywrightFetcher
+from property_etl.crawlers.fetchers import BaseFetcher, FetchResult
+from property_etl.crawlers.parsers import clean_text
 
 _SPEC_PATTERNS = {
     "bedrooms": re.compile(r"(\d+)\s*(?:KT|kamar tidur|bed)", re.I),
@@ -20,40 +21,49 @@ _SPEC_PATTERNS = {
 
 class OlxCrawler(BaseCrawler):
     def iter_pages(self, fetcher: BaseFetcher, start_url: StartUrl) -> Iterator[tuple[int, FetchResult]]:
-        if not isinstance(fetcher, PlaywrightFetcher):
-            yield from super().iter_pages(fetcher, start_url)
-            return
-        if not self.allowed_by_robots(start_url.url):
-            self.stats.pages_skipped_robots += 1
-            self.log.warning(f"[olx] robots.txt disallows {start_url.url}, skipping")
-            return
-
-        fetch = fetcher.fetch(start_url.url, wait_for_selector=self.site.wait_for_selector)
-        self.stats.pages_ok += 1
-        yield 1, fetch
-
-        button = self.site.pagination.load_more_selector
-        for page_number in range(2, self.max_pages + 1):
-            locator = fetcher.page.locator(button)
-            if locator.count() == 0:
-                self.log.info("[olx] no more 'load more' button")
-                return
-            self.polite_sleep()
-            locator.first.scroll_into_view_if_needed()
-            locator.first.click()
-            fetcher.page.wait_for_load_state("networkidle")
-            fetcher.scroll(steps=2)
-            self.stats.pages_ok += 1
-            # The DOM accumulates cards; already-seen ids are de-duplicated in
-            # BaseCrawler._process_page so each "page" only yields new cards.
-            yield page_number, fetcher.snapshot(start_url.url)
+        # AMP category pages are accessible as regular public HTML and avoid the
+        # JavaScript shell returned by OLX's main listing route. Pagination is
+        # handled by BaseCrawler's query-param logic.
+        yield from super().iter_pages(fetcher, start_url)
 
     def parse_listings(self, soup: BeautifulSoup, page_url: str) -> list[dict[str, Any]]:
-        records = super().parse_listings(soup, page_url)
-        for record in records:
-            specs = record.get("specs") or ""
+        records = []
+        for card in soup.select("a.inner-container[href*='/item/']"):
+            url = card.get("href")
+            if url:
+                from urllib.parse import urljoin
+                url = urljoin("https://www.olx.co.id", url)
+            specs = clean_text((card.select_one(".main-info") or card).get_text(" ", strip=True)) or ""
+            record = {
+                "title": clean_text((card.select_one(".item-title") or card).get_text(" ", strip=True)),
+                "price": clean_text((card.select_one(".item-price") or card).get_text(" ", strip=True)),
+                "location": clean_text((card.select_one(".item-location") or card).get_text(" ", strip=True)),
+                "posted_at": clean_text((card.select_one(".item-date") or card).get_text(" ", strip=True)),
+                "specs": specs,
+                "url": url,
+                "image_url": (card.select_one("amp-img[src]") or {}).get("src"),
+                "_parser": "olx_amp",
+                "_card_text": clean_text(card.get_text(" ", strip=True)) or "",
+            }
             for key, pattern in _SPEC_PATTERNS.items():
-                if not record.get(key):
-                    match = pattern.search(specs)
-                    record[key] = match.group(1) if match else None
+                match = pattern.search(specs)
+                record[key] = match.group(1) if match else None
+            records.append(record)
         return records
+
+    def enrich(self, raw, listing_id, start_url, page_number, position, fetch):
+        record = super().enrich(raw, listing_id, start_url, page_number, position, fetch)
+        lower = f"{start_url.url} {raw.get('_card_text', '')}".lower()
+        if "disewakan" in lower or "sewa" in lower:
+            record["listing_type"] = "rent"
+        if "tanah" in lower or "kavling" in lower:
+            record["property_type"] = "land"
+        elif "apart" in lower or "kondo" in lower:
+            record["property_type"] = "apartment"
+        elif "ruko" in lower:
+            record["property_type"] = "shophouse"
+        elif "gudang" in lower or "kantor" in lower or "komersil" in lower:
+            record["property_type"] = "commercial"
+        elif "rumah" in lower or "house" in lower:
+            record["property_type"] = "house"
+        return record

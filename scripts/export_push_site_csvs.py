@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
 import logging
 import subprocess
 from datetime import datetime
@@ -33,8 +32,6 @@ CSV_FIELDS = (
 def _csv_value(value: Any) -> str:
     if value is None:
         return ""
-    if isinstance(value, (dict, list)):
-        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     return str(value)
 
 
@@ -52,12 +49,11 @@ def _git(repo: Path, *args: str) -> str:
 def _export_site(pg: PostgresClient, repo: Path, export_batch: str, site: str) -> tuple[int, list[Path]]:
     target_dir = repo / "data" / export_batch / site
     target_dir.mkdir(parents=True, exist_ok=True)
-    query = """
-        select source_name, listing_id, record_hash, payload, scraped_at,
-               first_seen_at, last_seen_at, ingestion_date
-        from bronze.raw_listings
+    query = f"""
+        select {", ".join(CSV_FIELDS)}
+        from silver.slv_all_listings_export
         where source_name = %s
-        order by listing_id, record_hash
+        order by listing_id
     """
     files: list[Path] = []
     rows_written = 0
@@ -85,25 +81,10 @@ def _export_site(pg: PostgresClient, repo: Path, export_batch: str, site: str) -
                 records = cur.fetchmany(2_000)
                 if not records:
                     break
-                for source_name, listing_id, record_hash, payload, scraped_at, first_seen, last_seen, ingestion_date in records:
+                for values in records:
                     if part_rows >= ROWS_PER_FILE:
                         open_part(len(files) + 1)
-                    payload = payload or {}
-                    row = {
-                        "source_name": source_name,
-                        "listing_id": listing_id,
-                        "record_hash": record_hash,
-                        "scraped_at": scraped_at,
-                        "first_seen_at": first_seen,
-                        "last_seen_at": last_seen,
-                        "ingestion_date": ingestion_date,
-                    }
-                    # Export listing attributes, but omit contact names, phone numbers,
-                    # email addresses, descriptions, and raw card text before publishing.
-                    for key in CSV_FIELDS:
-                        if key in row or key in {"source_name", "listing_id", "record_hash"}:
-                            continue
-                        row[key] = _csv_value(payload.get(key))
+                    row = {field: _csv_value(value) for field, value in zip(CSV_FIELDS, values)}
                     writer.writerow(row)
                     rows_written += 1
                     part_rows += 1
