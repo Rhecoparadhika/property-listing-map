@@ -18,7 +18,7 @@ while ($true) {
 }
 
 Set-Location $projectRoot
-& $pythonPath -m scripts.export_csv bronze.raw_listings --out (Join-Path $projectRoot "exports\scrapling") *> $logPath
+& $pythonPath -m scripts.export_push_site_csvs *> $logPath
 if ($LASTEXITCODE -ne 0) {
-    throw "CSV export failed with exit code $LASTEXITCODE. See $logPath"
+    throw "Per-site CSV export/push failed with exit code $LASTEXITCODE. See $logPath"
 }

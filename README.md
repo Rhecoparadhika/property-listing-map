@@ -166,6 +166,13 @@ python -m scripts.export_csv bronze.raw_listings --out exports/scrapling
 
 The export writes a dated copy and refreshes `exports/scrapling/latest/bronze/raw_listings.csv`.
 
+For the full Scrapling run, `scripts/export_after_crawl.ps1` waits until the crawler exits, then
+`scripts/export_push_site_csvs.py` writes one or more CSV parts per source under
+`data/<export-batch>/<site>/` in the `property-listing-map` GitHub repo. Each website is committed
+and pushed separately. Public CSVs include listing fields and omit agent contact details,
+descriptions, and raw card text. This requires the local `.tmp_publish/property-listing-map` clone
+to remain available and authenticated for `git push`.
+
 To continue an interrupted crawl from its last persisted listing page, pass its batch ID from
 `bronze.crawl_batches`:
 
