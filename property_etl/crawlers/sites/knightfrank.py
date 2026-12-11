@@ -20,9 +20,19 @@ def _text(value: Any) -> str | None:
 
 
 def _area(properties: dict[str, Any]) -> tuple[str | None, str | None]:
-    land = properties.get("Acreage")
-    building = properties.get("OverallSize")
-    for entry in properties.get("PropertyMeasurements") or []:
+    measurements = properties.get("PropertyMeasurements") or {}
+    land_min = measurements.get("OriginalLandAreaMinimum") or measurements.get("LandAreaMinimum")
+    land_max = measurements.get("OriginalLandAreaMaximum") or measurements.get("LandAreaMaximum")
+    land_unit = measurements.get("OriginalLandAreaMeasurementUnit") or measurements.get("LandAreaMeasurementUnit") or {}
+    if isinstance(land_unit, dict) and "acre" in str(land_unit.get("Name", "")).lower():
+        land_min = float(land_min) * 4046.8564224 if land_min is not None else None
+        land_max = float(land_max) * 4046.8564224 if land_max is not None else None
+    land = _range_text(land_min, land_max) or properties.get("Acreage")
+    floor_min = properties.get("OriginalFloorAreaMin") or properties.get("FloorAreaMin")
+    floor_max = properties.get("OriginalFloorAreaMax") or properties.get("FloorAreaMax")
+    building = _range_text(floor_min, floor_max) or properties.get("OverallSize")
+    measurement_rows = measurements if isinstance(measurements, list) else [measurements]
+    for entry in measurement_rows:
         if not isinstance(entry, dict):
             continue
         label = " ".join(str(entry.get(k, "")) for k in ("Name", "Type", "MeasurementType")).lower()
@@ -34,6 +44,14 @@ def _area(properties: dict[str, Any]) -> tuple[str | None, str | None]:
         elif any(word in label for word in ("floor", "building", "internal", "gross")):
             building = building or value
     return _text(land), _text(building)
+
+
+def _range_text(minimum: Any, maximum: Any) -> str | None:
+    if minimum in (None, "", 0, 0.0):
+        return None
+    low = float(minimum)
+    high = float(maximum) if maximum not in (None, "", 0, 0.0) else low
+    return str(int(low) if low.is_integer() else low) if low == high else f"{low:g} - {high:g}"
 
 
 class KnightFrankCrawler(GenericCrawler):
