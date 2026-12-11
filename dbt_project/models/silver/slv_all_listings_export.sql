@@ -50,7 +50,8 @@ select
     coalesce(l.building_area_m2, {{ parse_number("attrs.attributes ->> 'luas_bangunan'") }}) as building_area,
     coalesce(l.carport_count, nullif(substring(attrs.attributes ->> 'garasi' from '([0-9]+)'), '')::int)
                                                               as carports,
-    r.specs_raw                                               as specs,
+    concat_ws(' | ', nullif(r.specs_raw, ''),
+              nullif(attrs.attributes::text, '{}'))           as specs,
     coalesce(d.facilities_text, r.facilities_raw)             as facilities,
     r.project_name_raw                                        as project_name,
     l.listing_url                                             as url,
