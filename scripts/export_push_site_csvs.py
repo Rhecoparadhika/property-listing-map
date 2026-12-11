@@ -49,8 +49,9 @@ def _git(repo: Path, *args: str) -> str:
 def _export_site(pg: PostgresClient, repo: Path, export_batch: str, site: str) -> tuple[int, list[Path]]:
     target_dir = repo / "data" / export_batch / site
     target_dir.mkdir(parents=True, exist_ok=True)
+    selected_columns = ", ".join(CSV_FIELDS)
     query = f"""
-        select {", ".join(CSV_FIELDS)}
+        select {selected_columns}
         from silver.slv_all_listings_export
         where source_name = %s
         order by listing_id
