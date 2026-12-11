@@ -17,6 +17,7 @@ import re
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse, urlunparse
 
 from bs4 import BeautifulSoup
+from psycopg2.extras import Json
 from scrapling.spiders import Request, Response, Spider
 
 from property_etl.config import constant as C
@@ -99,7 +100,76 @@ def _root_domain(host: str) -> str:
     return host[4:] if host.startswith("www.") else host
 
 
-def crawl_site(site_name: str, max_pages: int, storage, postgres, settings) -> dict:
+def _resume_progress(postgres, site_name: str, previous_batch_id: str) -> dict[str, dict]:
+    """Return the last persisted page per search URL for an interrupted batch."""
+    query = f"""
+        select payload->>'start_url' as start_url,
+               max((payload->>'page_number')::integer) as max_page,
+               (array_agg(payload->>'page_url'
+                   order by (payload->>'page_number')::integer desc))[1] as page_url
+        from {C.SCHEMA_BRONZE}.{C.BRONZE_TABLE_RAW_LISTINGS}
+        where source_name = %s and last_batch_id = %s
+        group by payload->>'start_url'
+    """
+    with postgres.connection() as conn, conn.cursor() as cur:
+        cur.execute(query, (site_name, previous_batch_id))
+        return {
+            start_url: {"max_page": max_page, "page_url": page_url}
+            for start_url, max_page, page_url in cur.fetchall()
+            if start_url and max_page and page_url
+        }
+
+
+def _mark_previous_batch_partial(postgres, batch_id: str) -> None:
+    """Close an interrupted audit row before recording its continuation batch."""
+    with postgres.connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            f"""select source_name from {C.SCHEMA_BRONZE}.{C.BRONZE_TABLE_CRAWL_BATCHES}
+                where batch_id = %s and status = 'running'""",
+            (batch_id,),
+        )
+        batch = cur.fetchone()
+        if not batch:
+            return
+        site_name = batch[0]
+        cur.execute(
+            f"""select records.record_count, coalesce(sum(last_page), 0)
+                from (
+                    select max((payload->>'page_number')::integer) as last_page
+                    from {C.SCHEMA_BRONZE}.{C.BRONZE_TABLE_RAW_LISTINGS}
+                    where source_name = %s and last_batch_id = %s
+                    group by payload->>'start_url'
+                ) progress
+                cross join (
+                    select count(*) as record_count
+                    from {C.SCHEMA_BRONZE}.{C.BRONZE_TABLE_RAW_LISTINGS}
+                    where source_name = %s and last_batch_id = %s
+                ) records
+                group by records.record_count""",
+            (site_name, batch_id, site_name, batch_id),
+        )
+        page_count, records = cur.fetchone()
+        # Older database versions may not persist every page for a category with
+        # no matching cards; the batch still has its previous known page count.
+        cur.execute(
+            f"""select count(*) from {C.SCHEMA_BRONZE}.{C.BRONZE_TABLE_INGESTION_MANIFEST}
+                where source_name = %s and batch_id = %s and status = 'loaded'""",
+            (site_name, batch_id),
+        )
+        objects_written = cur.fetchone()[0]
+        cur.execute(
+            f"""update {C.SCHEMA_BRONZE}.{C.BRONZE_TABLE_CRAWL_BATCHES}
+                set status = 'partial', pages_ok = %s, pages_failed = 0, records = %s,
+                    objects_written = %s, stats = %s, finished_at = now(), updated_at = now()
+                where batch_id = %s and status = 'running'""",
+            (page_count, records, objects_written,
+             Json({"paused": True, "resume_batch_id": batch_id,
+                   "pages_ok": page_count, "records": records}), batch_id),
+        )
+
+
+def crawl_site(site_name: str, max_pages: int, storage, postgres, settings,
+               resume_batch_id: str | None = None) -> dict:
     site = C.get_website(site_name)
     started = utc_now()
     batch_id = f"{started:%Y%m%dT%H%M%SZ}_{site.name}_scrapling"
@@ -112,6 +182,10 @@ def crawl_site(site_name: str, max_pages: int, storage, postgres, settings) -> d
     log.setLevel(getattr(logging, settings.log_level.upper(), logging.INFO))
     etl = GenericCrawler(site, settings, log, batch_id)
     seeds = {start.url: start for start in site.start_urls}
+    resume_progress = (
+        _resume_progress(postgres, site.name, resume_batch_id)
+        if resume_batch_id else {}
+    )
     logger = logging.getLogger(f"scrapling.{site.name}.run")
     logger.setLevel(getattr(logging, settings.log_level.upper(), logging.INFO))
 
@@ -163,7 +237,19 @@ def crawl_site(site_name: str, max_pages: int, storage, postgres, settings) -> d
             for seed in site.start_urls:
                 if state["blocked"]:
                     break
-                yield Request(seed.url, callback=self.parse, meta={"start_url": seed.url})
+                progress = resume_progress.get(seed.url)
+                if progress:
+                    next_page = progress["max_page"] + 1
+                    resume_url = _query_page(
+                        progress["page_url"], site.pagination.param, next_page
+                    )
+                    logger.info(
+                        "Resuming %s from page %s (last persisted page %s)",
+                        seed.url, next_page, progress["max_page"],
+                    )
+                else:
+                    resume_url = seed.url
+                yield Request(resume_url, callback=self.parse, meta={"start_url": seed.url})
 
         async def parse(self, response: Response):
             if state["blocked"]:
@@ -301,6 +387,10 @@ def main() -> None:
         "--max-pages", type=int, default=0,
         help="maximum pages per search URL; 0 follows pagination until exhausted",
     )
+    parser.add_argument(
+        "--resume-batch-id", default=None,
+        help="continue each source after its last persisted page in this interrupted batch",
+    )
     args = parser.parse_args()
     if args.sites.strip().lower() == "all":
         sites = list(REQUESTED_SITES)
@@ -311,9 +401,14 @@ def main() -> None:
         parser.error(f"unknown site(s): {', '.join(unknown)}")
 
     settings, storage, postgres = _clients()
+    if args.resume_batch_id:
+        _mark_previous_batch_partial(postgres, args.resume_batch_id)
     for site in sites:
         try:
-            result = crawl_site(site, max(0, args.max_pages), storage, postgres, settings)
+            result = crawl_site(
+                site, max(0, args.max_pages), storage, postgres, settings,
+                resume_batch_id=args.resume_batch_id,
+            )
         except KeyboardInterrupt:
             raise
         except Exception as exc:  # continue to the next domain after one failure

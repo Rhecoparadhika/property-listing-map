@@ -166,6 +166,16 @@ python -m scripts.export_csv bronze.raw_listings --out exports/scrapling
 
 The export writes a dated copy and refreshes `exports/scrapling/latest/bronze/raw_listings.csv`.
 
+To continue an interrupted crawl from its last persisted listing page, pass its batch ID from
+`bronze.crawl_batches`:
+
+```powershell
+python -m scripts.crawl_scrapling --sites all --max-pages 0 --resume-batch-id <interrupted-batch-id>
+```
+
+The crawler resumes each search URL after its last saved page; sources without saved progress
+start at page 1. Listing versions already stored in bronze are upserted by source, ID, and content hash.
+
 ### Jobs
 | Job | Assets |
 |---|---|
