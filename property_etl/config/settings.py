@@ -67,7 +67,9 @@ class Settings(BaseSettings):
     # Per run and per site, new listings first, then listings whose card changed,
     # then details older than DETAIL_REFRESH_DAYS. 0 = no limit (slow: ~4 s/page).
     detail_crawl_enabled: bool = True
-    detail_max_per_run: int = 300
+    # 0 means all pending detail targets.  A finite cap remains available via
+    # DETAIL_MAX_PER_RUN for short/scheduled incremental runs.
+    detail_max_per_run: int = 0
     detail_refresh_days: int = 30
 
     # CSV export of silver/gold tables (relative paths are under the project root)
