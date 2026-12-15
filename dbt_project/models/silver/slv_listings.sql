@@ -96,6 +96,7 @@ latest as (
         d.is_gated_community as d_is_gated_community,
         d.latitude as d_latitude, d.longitude as d_longitude, d.full_address as d_full_address,
         d.date_posted as d_date_posted, d.date_modified as d_date_modified,
+        d.detail_price_raw as d_price_raw, d.detail_price_idr as d_price_idr,
         d.old_price_idr as d_old_price_idr, d.cross_post_listing_id as d_cross_post_listing_id,
         d.poi_count as d_poi_count, d.is_removed as d_is_removed,
         d.detail_scraped_at as d_detail_scraped_at, d.updated_at as d_updated_at,
@@ -140,8 +141,9 @@ parsed as (
         coalesce(d_description, description_raw)                 as description,
 
         -- price
-        coalesce(price_raw, {{ extract_price_text('card_text') }}) as price_text,
-        {{ parse_idr_price("coalesce(price_raw, " ~ extract_price_text('card_text') ~ ")") }}
+        coalesce(d_price_raw, price_raw, {{ extract_price_text('card_text') }}) as price_text,
+        coalesce(d_price_idr,
+                 {{ parse_idr_price("coalesce(price_raw, " ~ extract_price_text('card_text') ~ ")") }})
                                                                   as price_idr,
         upper(currency)                                           as currency,
         case
