@@ -90,6 +90,8 @@ typed as (
         {{ valid_lon('c.latitude_raw::double precision', 'c.longitude_raw::double precision') }}  as longitude,
         {{ iso_date('c.date_posted_raw') }}                                      as date_posted,
         {{ iso_date('c.date_modified_raw') }}                                    as date_modified,
+        c.detail_price_raw,
+        {{ parse_idr_price('c.detail_price_raw') }}                              as detail_price_idr,
         nullif(regexp_replace(c.old_price_raw, '[^0-9]', '', 'g'), '')::numeric  as old_price_idr,
 
         -- specification table (structured values entered by the advertiser)
