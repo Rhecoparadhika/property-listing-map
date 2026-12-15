@@ -11,14 +11,11 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from property_etl.config import constant as C
 from property_etl.config.settings import get_settings
 from property_etl.storage.postgres import PostgresClient
 
-
-SITE_KEYS = (
-    "knightfrank", "raywhite", "olx", "rumah123", "cariproperti",
-    "brighton", "era", "remax", "harcourts",
-)
+SITE_KEYS = tuple(site.name for site in C.WEBSITES if site.enabled)
 ROWS_PER_FILE = 20_000
 CSV_FIELDS = (
     "source_name", "listing_id", "record_hash", "listing_type", "property_type",
@@ -26,6 +23,9 @@ CSV_FIELDS = (
     "building_area", "carports", "specs", "facilities", "project_name",
     "url", "image_url", "currency", "country", "page_url", "page_number",
     "scraped_at", "first_seen_at", "last_seen_at", "ingestion_date",
+    "price_raw", "price_numeric", "detail_price_raw", "description",
+    "detail_title", "detail_description", "detail_attributes", "certificate",
+    "full_address", "has_detail", "detail_http_status", "detail_scraped_at",
 )
 
 
@@ -49,11 +49,6 @@ def _git(repo: Path, *args: str) -> str:
 def _export_site(pg: PostgresClient, repo: Path, export_batch: str, site: str) -> tuple[int, list[Path]]:
     target_dir = repo / "data" / export_batch / site
     target_dir.mkdir(parents=True, exist_ok=True)
-    fields = CSV_FIELDS
-    if site == "raywhite":
-        from property_etl.crawlers.base import raywhite_amount
-
-        fields += ("price_raw", "price_numeric", "live_id", "certificate")
     selected_columns = ", ".join(CSV_FIELDS)
     query = f"""
         select {selected_columns}
@@ -73,7 +68,7 @@ def _export_site(pg: PostgresClient, repo: Path, export_batch: str, site: str) -
             handle.close()
         path = target_dir / f"{site}-part-{part_number:04d}.csv"
         handle = path.open("w", encoding="utf-8-sig", newline="")
-        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, extrasaction="ignore")
         writer.writeheader()
         files.append(path)
         part_rows = 0
@@ -91,13 +86,6 @@ def _export_site(pg: PostgresClient, repo: Path, export_batch: str, site: str) -
                     if part_rows >= ROWS_PER_FILE:
                         open_part(len(files) + 1)
                     row = {field: _csv_value(value) for field, value in zip(CSV_FIELDS, values)}
-                    if site == "raywhite":
-                        row["price_raw"] = row["price"]
-                        row["price_numeric"] = raywhite_amount(row["price"])
-                        specs = dict(part.split(": ", 1) for part in row["specs"].split(" | ")
-                                     if ": " in part)
-                        row["live_id"] = specs.get("Live ID", "")
-                        row["certificate"] = specs.get("Certificate", "")
                     writer.writerow(row)
                     rows_written += 1
                     part_rows += 1
