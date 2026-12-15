@@ -226,7 +226,7 @@ full description, the site's specification table, GPS, nearby places with distan
 dates and site flags. Parsers: [property_etl/crawlers/details.py](property_etl/crawlers/details.py).
 
 * Order per run: never fetched → card changed → older than `DETAIL_REFRESH_DAYS` (30).
-* `DETAIL_MAX_PER_RUN` (default 300 per site, ~20 min) caps each run; `0` = no limit.
+* `DETAIL_MAX_PER_RUN` defaults to `0` (all pending targets). Set a positive number to cap each site for a short incremental run.
   A full backfill of ~6k listings takes several hours: run `listing_details_and_transform`
   repeatedly or let the weekly schedule catch up.
 * A 404/410 answer is stored too → `is_removed` in silver/gold.
