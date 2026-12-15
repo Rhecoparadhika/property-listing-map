@@ -61,7 +61,8 @@ def _clients():
 def _page_number(url: str, param: str) -> int:
     value = parse_qs(urlparse(url).query).get(param, ["1"])[0]
     try:
-        return max(1, int(value))
+        # Some sources (currently Brighton) use zero-based result pages.
+        return max(0, int(value))
     except (TypeError, ValueError):
         return 1
 
@@ -85,6 +86,21 @@ def _knightfrank_next_page(html: str, current_url: str) -> str | None:
     except (json.JSONDecodeError, TypeError, ValueError):
         return None
     return _query_page(current_url, "offset", next_offset) if next_offset < total else None
+
+
+def _era_next_page(html: str, current_url: str) -> str | None:
+    """ERA exposes page counts in JSON; keep the method=buy/rent filter.
+
+    Its API's own ``links.next`` omits the method parameter, which would mix
+    sale and rent records after page one, so the next URL is rebuilt locally.
+    """
+    try:
+        pagination = json.loads(html)["meta"]["pagination"]
+        current = int(pagination["current_page"])
+        total_pages = int(pagination["total_pages"])
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+        return None
+    return _query_page(current_url, "page", current + 1) if current < total_pages else None
 
 
 def _find_next_page(soup: BeautifulSoup, current_url: str, page_param: str) -> str | None:
@@ -301,19 +317,32 @@ def crawl_site(site_name: str, max_pages: int, storage, postgres, settings,
                 _knightfrank_page_number(url) if site.name == "knightfrank"
                 else _page_number(url, site.pagination.param)
             )
-            page_counts[seed_url] = page_counts.get(seed_url, 0) + 1
             html = response.body.decode("utf-8", errors="replace")
+
+            if response.status < 200 or response.status >= 300:
+                retry = int(meta.get("http_retry", 0))
+                if response.status in {429, 500, 502, 503, 504} and retry < 3:
+                    retry_url = _query_page(url, "_crawl_retry", retry + 1)
+                    logger.warning(
+                        "[%s] HTTP %s at page %s; retry %s/3",
+                        site.name, response.status, page_number, retry + 1,
+                    )
+                    yield Request(
+                        retry_url, headers=site.extra_headers, callback=self.parse,
+                        meta={"start_url": seed_url, "http_retry": retry + 1},
+                    )
+                    return
+                state["pages_failed"] += 1
+                state["errors"].append(f"{url}: HTTP {response.status}")
+                return
+
+            page_counts[seed_url] = page_counts.get(seed_url, 0) + 1
             state["pages_ok"] += 1
 
             if settings.crawler_save_raw_html:
                 raw_key = C.OBJECT_KEY_RAW_HTML.format(page=state["pages_ok"], **key_kwargs)
                 storage.put_html_gz(raw_key, html, {**object_metadata, "url": url[:1024]})
                 object_keys.append(raw_key)
-
-            if response.status < 200 or response.status >= 300:
-                state["pages_failed"] += 1
-                state["errors"].append(f"{url}: HTTP {response.status}")
-                return
 
             fetch = FetchResult(
                 url=url,
@@ -362,11 +391,13 @@ def crawl_site(site_name: str, max_pages: int, storage, postgres, settings,
             if max_pages and page_counts[seed_url] >= max_pages:
                 return
 
-            next_url = (
-                _knightfrank_next_page(html, url) if site.name == "knightfrank"
-                else _find_next_page(soup, url, site.pagination.param)
-            )
-            if not next_url and site.pagination.mode == "query" and site.name != "knightfrank":
+            if site.name == "knightfrank":
+                next_url = _knightfrank_next_page(html, url)
+            elif site.name == "era":
+                next_url = _era_next_page(html, url)
+            else:
+                next_url = _find_next_page(soup, url, site.pagination.param)
+            if not next_url and site.pagination.mode == "query" and site.name not in {"knightfrank", "era"}:
                 next_url = _query_page(seed_url, site.pagination.param, page_number + 1)
             if next_url and next_url != url:
                 yield Request(
@@ -472,6 +503,10 @@ def main() -> None:
         env["ENABLED_WEBSITES"] = ",".join(sites)
         env["DETAIL_CRAWL_ENABLED"] = "true"
         env["DETAIL_MAX_PER_RUN"] = "0"
+        print(
+            {"detail_sites": sites, "detail_max_per_site": "unlimited", "status": "starting"},
+            flush=True,
+        )
         subprocess.run(
             [dagster, "job", "execute", "-m", "property_etl.definitions",
              "-j", "listing_details_and_transform"],
