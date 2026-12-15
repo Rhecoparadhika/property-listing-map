@@ -22,13 +22,14 @@ from property_etl.utils.time import utc_now
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("site", choices=[s.name for s in C.WEBSITES])
-    parser.add_argument("--max-pages", type=int, default=1)
+    parser.add_argument("--max-pages", type=int, default=None)
     parser.add_argument("--save-html", action="store_true")
     parser.add_argument("--no-robots", action="store_true", help="ignore robots.txt (testing only)")
     args = parser.parse_args()
 
     settings = get_settings().model_copy(
-        update={"crawler_max_pages": args.max_pages,
+        update={"crawler_max_pages": args.max_pages if args.max_pages is not None else (
+                    1_000_000 if args.site == "raywhite" else 1),
                 "crawler_respect_robots_txt": not args.no_robots}
     )
     log = get_logger("crawl", settings.log_level)
