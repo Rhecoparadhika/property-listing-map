@@ -6,10 +6,12 @@ import logging
 from property_etl.config import constant as C
 from property_etl.config.settings import Settings
 from property_etl.crawlers.details import (
+    BaseDetailParser,
     DetailCrawler,
     DetailTarget,
     LamudiDetailParser,
     NinetyNineDetailParser,
+    RayWhiteDetailParser,
     Rumah123DetailParser,
     haversine_km,
     load_detail_parser,
@@ -70,6 +72,25 @@ LAMUDI_HTML = (
     "</body></html>"
 )
 
+RAYWHITE_HTML = """
+<html><body>
+<h2>Rumah for Sale in Surabaya, Jawa Timur</h2>
+<p class="lead">Detail lengkap rumah aset lelang di Tenggilis Barat.</p>
+<h3>Specification</h3>
+<table class="table table-borderless">
+  <tr><td>Live ID</td><td>: L44129058</td></tr>
+  <tr><td>Listing ID</td><td>: 569900</td></tr>
+  <tr><td>Building Size</td><td>: 601 m2</td></tr>
+  <tr><td>Land Size</td><td>: 601 m2</td></tr>
+  <tr><td>Certificate</td><td>: SHM/Freehold</td></tr>
+  <tr><td>Bedroom</td><td>: 2</td></tr>
+  <tr><td>Bathroom</td><td>: 1</td></tr>
+</table>
+<p>Harga Properti</p><h3>IDR 4.083.000.000</h3>
+<table><tr><td>Bank</td><td>Rp 3.266.400.000</td><td>Cicilan</td></tr></table>
+</body></html>
+"""
+
 
 def test_snake_case_keys():
     assert snake("maidBedrooms") == "maid_bedrooms"
@@ -112,9 +133,19 @@ def test_lamudi_detail_parser_computes_poi_distance():
     assert round(haversine_km((0, 0), (0, 1)), 1) == 111.2
 
 
+def test_raywhite_detail_parser_scopes_specs_and_price():
+    d = RayWhiteDetailParser().parse(RAYWHITE_HTML, "https://www.raywhite.co.id/properti/569900/x")
+    assert d["price_text"] == "IDR 4.083.000.000"
+    assert d["description"].startswith("Detail lengkap")
+    assert d["attributes"]["listing_id"] == "569900"
+    assert d["attributes"]["certificate"] == "SHM/Freehold"
+    assert "bank" not in d["attributes"]
+
+
 def test_detail_parsers_configured_per_site():
-    for name in ("rumah123", "ninety_nine", "lamudi"):
-        assert load_detail_parser(C.get_website(name)).name.endswith("_detail")
+    for site in C.WEBSITES:
+        if site.enabled:
+            assert isinstance(load_detail_parser(site), BaseDetailParser)
 
 
 def test_detail_crawler_marks_removed_listing_and_hashes_content():
