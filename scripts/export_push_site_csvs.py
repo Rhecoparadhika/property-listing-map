@@ -49,6 +49,11 @@ def _git(repo: Path, *args: str) -> str:
 def _export_site(pg: PostgresClient, repo: Path, export_batch: str, site: str) -> tuple[int, list[Path]]:
     target_dir = repo / "data" / export_batch / site
     target_dir.mkdir(parents=True, exist_ok=True)
+    fields = CSV_FIELDS
+    if site == "raywhite":
+        from property_etl.crawlers.base import raywhite_amount
+
+        fields += ("price_raw", "price_numeric", "live_id", "certificate")
     selected_columns = ", ".join(CSV_FIELDS)
     query = f"""
         select {selected_columns}
@@ -68,7 +73,7 @@ def _export_site(pg: PostgresClient, repo: Path, export_batch: str, site: str) -
             handle.close()
         path = target_dir / f"{site}-part-{part_number:04d}.csv"
         handle = path.open("w", encoding="utf-8-sig", newline="")
-        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, extrasaction="ignore")
+        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
         files.append(path)
         part_rows = 0
@@ -86,6 +91,13 @@ def _export_site(pg: PostgresClient, repo: Path, export_batch: str, site: str) -
                     if part_rows >= ROWS_PER_FILE:
                         open_part(len(files) + 1)
                     row = {field: _csv_value(value) for field, value in zip(CSV_FIELDS, values)}
+                    if site == "raywhite":
+                        row["price_raw"] = row["price"]
+                        row["price_numeric"] = raywhite_amount(row["price"])
+                        specs = dict(part.split(": ", 1) for part in row["specs"].split(" | ")
+                                     if ": " in part)
+                        row["live_id"] = specs.get("Live ID", "")
+                        row["certificate"] = specs.get("Certificate", "")
                     writer.writerow(row)
                     rows_written += 1
                     part_rows += 1
