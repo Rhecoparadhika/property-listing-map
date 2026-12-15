@@ -49,6 +49,28 @@ class OlxCrawler(BaseCrawler):
                 match = pattern.search(specs)
                 record[key] = match.group(1) if match else None
             records.append(record)
+        if records:
+            return records
+        # OLX sometimes redirects AMP requests to its regular card markup.
+        for card in soup.select('[data-aut-id="itemBox"]'):
+            link = card.select_one("a[href*='/item/']")
+            if not link:
+                continue
+            from urllib.parse import urljoin
+
+            def card_text(selector: str) -> str | None:
+                return clean_text((card.select_one(selector) or card).get_text(" ", strip=True))
+
+            records.append({
+                "title": card_text('[data-aut-id="itemTitle"]'),
+                "price": card_text('[data-aut-id="itemPrice"]'),
+                "location": card_text('[data-aut-id="item-location"]'),
+                "url": urljoin("https://www.olx.co.id", link.get("href")),
+                "image_url": (card.select_one("img[src], img[data-src]") or {}).get("src")
+                or (card.select_one("img[data-src]") or {}).get("data-src"),
+                "_parser": "olx_regular",
+                "_card_text": clean_text(card.get_text(" ", strip=True)) or "",
+            })
         return records
 
     def enrich(self, raw, listing_id, start_url, page_number, position, fetch):
