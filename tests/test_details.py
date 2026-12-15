@@ -18,6 +18,7 @@ from property_etl.crawlers.details import (
     snake,
 )
 from property_etl.crawlers.fetchers import FetchResult
+from property_etl.crawlers.sites.era import EraDetailParser
 from property_etl.utils.time import utc_now
 
 LOG = logging.getLogger("test")
@@ -91,6 +92,17 @@ RAYWHITE_HTML = """
 </body></html>
 """
 
+ERA_HTML = "<html><head><meta name=description content='teaser'></head><body>" + _rsc(
+    '"listing":{"uuid":"M023730","listing_code":"M023730","method":"SALE",'
+    '"status":"ACTIVE","type":"RUMAH","price":"IDR 5.500.000.000",'
+    '"tagline":"Rumah Bagus di Duren Sawit","description":"rumah bagus di duren sawit",'
+    '"province":"DKI JAKARTA","kota":"JAKARTA TIMUR","sub_location":"DUREN SAWIT",'
+    '"full_address":"Jl. Narada No. 15, Duren Sawit, Jakarta Timur",'
+    '"land_area":"190 M2","building_area":"350 M2","bedroom":"5",'
+    '"bathroom":"5","electric":"6.600","car_port":3,"certificate":"HAK MILIK",'
+    '"published_date":"01-06-2025","coordinates":{"lat":-6.23,"lng":106.92}}'
+) + "</body></html>"
+
 
 def test_snake_case_keys():
     assert snake("maidBedrooms") == "maid_bedrooms"
@@ -140,6 +152,17 @@ def test_raywhite_detail_parser_scopes_specs_and_price():
     assert d["attributes"]["listing_id"] == "569900"
     assert d["attributes"]["certificate"] == "SHM/Freehold"
     assert "bank" not in d["attributes"]
+
+
+def test_era_detail_parser_reads_nextjs_listing_payload():
+    d = EraDetailParser().parse(ERA_HTML, "https://eraindonesia.com/properties/M023730")
+    assert d["title"] == "Rumah Bagus di Duren Sawit"
+    assert d["price_text"] == "IDR 5.500.000.000"
+    assert d["address"].startswith("Jl. Narada")
+    assert d["attributes"]["listing_code"] == "M023730"
+    assert d["attributes"]["land_area"] == "190 M2"
+    assert d["attributes"]["certificate"] == "HAK MILIK"
+    assert (d["latitude"], d["longitude"]) == (-6.23, 106.92)
 
 
 def test_detail_parsers_configured_per_site():
