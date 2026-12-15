@@ -1,87 +1,147 @@
-"""Parsers for ERA Indonesia's public listing and detail pages."""
+"""ERA Indonesia's public search API and Next.js property-detail pages."""
 
 from __future__ import annotations
 
-import re
+import json
 from typing import Any
 
 from bs4 import BeautifulSoup
 
 from property_etl.crawlers.base import GenericCrawler
-from property_etl.crawlers.details import BaseDetailParser
-from property_etl.crawlers.parsers import clean_text, extract
+from property_etl.crawlers.details import (
+    BaseDetailParser,
+    Rumah123DetailParser,
+    json_after,
+    snake,
+    to_text,
+)
+from property_etl.crawlers.parsers import clean_text
+
+
+def _compact_json(value: Any) -> str | None:
+    if value in (None, "", [], {}):
+        return None
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
 class EraCrawler(GenericCrawler):
+    """Convert ``/api/search/properties`` JSON into normal bronze records."""
+
     def parse_listings(self, soup: BeautifulSoup, page_url: str) -> list[dict[str, Any]]:
-        records = []
-        for card in soup.select("div.property-box"):
-            link = card.select_one('a[href*="/properti/"]')
-            if not link:
+        try:
+            payload = json.loads(soup.get_text())
+        except (json.JSONDecodeError, TypeError):
+            return []
+
+        records: list[dict[str, Any]] = []
+        for item in payload.get("data") or []:
+            if not isinstance(item, dict):
                 continue
-            tag = card.select_one(".property-tag")
-            type_and_province = extract(card, ".spn1") or ""
-            sale_or_rent = clean_text(tag.get_text(" ", strip=True)) if tag else ""
-            specs = extract(card, ".spn4") or ""
-            price = extract(card, ".spn3")
-            image_box = card.select_one(".property-img")
-            image_url = None
-            if image_box:
-                image_url = image_box.get("data-bg") or ""
-                match = re.search(r"url\(['\"]?(.*?)['\"]?\)", image_url)
-                image_url = match.group(1) if match else image_url
-            record = {
-                "title": type_and_province,
-                "price": price,
-                "location": extract(card, ".spn2"),
-                "specs": specs,
-                "land_area": self._spec_area(specs, "LT"),
-                "building_area": self._spec_area(specs, "LB"),
-                "property_type": type_and_province.split(" - ", 1)[0].strip().lower() or "property",
-                "listing_type": "rent" if "SEWA" in sale_or_rent.upper() else "sale",
-                "url": link.get("href"),
-                "image_url": image_url,
-                "_parser": "era_property_box",
-                "_card_text": clean_text(card.get_text(" ", strip=True)) or "",
+            listing_id = item.get("uuid") or item.get("listing_code")
+            if not listing_id:
+                continue
+            coordinates = item.get("coordinates") or {}
+            method = str(item.get("method") or "").upper()
+            location = item.get("location") or ", ".join(
+                str(item.get(key)) for key in ("sub_location", "city", "province") if item.get(key)
+            )
+            specs = {
+                key: item.get(key)
+                for key in (
+                    "status", "type", "bedroom", "bathroom", "maidroom", "floor",
+                    "electric", "garage", "car_port", "maid_bedroom", "maid_bathroom",
+                    "imb", "certificate_type", "property_direction", "furnishing",
+                    "rent_period", "date_created", "date_listing", "date_updated",
+                    "date_expired", "view_count",
+                )
+                if item.get(key) not in (None, "")
             }
-            records.append(record)
+            images = item.get("images") or []
+            image_url = item.get("thumbnail") or item.get("image") or (images[0] if images else None)
+            title = item.get("tagline") or item.get("description") or item.get("address")
+            records.append({
+                "title": clean_text(str(title)) if title else None,
+                "description": clean_text(str(item.get("description"))) if item.get("description") else None,
+                "price": item.get("price"),
+                "location": clean_text(str(location)) if location else None,
+                "address": item.get("address"),
+                "province": item.get("province"),
+                "city": item.get("city") or item.get("kota"),
+                "district": item.get("sub_location"),
+                "bedrooms": item.get("bedroom"),
+                "bathrooms": item.get("bathroom"),
+                "land_area": item.get("land_area"),
+                "building_area": item.get("building_area"),
+                "carports": item.get("car_port"),
+                "property_type": str(item.get("type") or "property").lower(),
+                "listing_type": "rent" if method == "RENT" else "sale",
+                "latitude": coordinates.get("lat"),
+                "longitude": coordinates.get("lng"),
+                "specs": _compact_json(specs),
+                "url": f"https://eraindonesia.com/properties/{listing_id}",
+                "image_url": image_url,
+                "source_listing_number": str(item.get("listing_code") or listing_id),
+                "_listing_id": str(listing_id),
+                "_parser": "era_public_search_api",
+                "_card_text": clean_text(" ".join(str(item.get(key) or "") for key in (
+                    "tagline", "description", "address", "location"
+                ))) or "",
+            })
         return records
 
-    @staticmethod
-    def _spec_area(text: str, key: str) -> str | None:
-        match = re.search(rf"{key}\)\s*([\d.,]+)\s*m", text, re.I)
-        return match.group(1) if match else None
+    def extract_listing_id(self, record: dict[str, Any]) -> str:
+        return str(record.get("_listing_id") or super().extract_listing_id(record))
 
     def enrich(self, raw, listing_id, start_url, page_number, position, fetch):
         record = super().enrich(raw, listing_id, start_url, page_number, position, fetch)
-        if raw.get("listing_type"):
-            record["listing_type"] = raw["listing_type"]
-        if raw.get("property_type"):
-            record["property_type"] = raw["property_type"]
+        for key in ("listing_type", "property_type"):
+            if raw.get(key):
+                record[key] = raw[key]
         return record
 
 
 class EraDetailParser(BaseDetailParser):
-    """ERA property detail template: visible title/address + property-details table."""
+    """Parse ERA's server-rendered Next.js ``/properties/{id}`` payload."""
 
     name = "era_detail"
 
     def parse(self, html: str, url: str) -> dict[str, Any]:
         detail = super().parse(html, url)
-        soup = BeautifulSoup(html, "lxml")
-        card = soup.select_one(".property-card")
-        if card:
-            detail["title"] = extract(card, ".p-location") or extract(card, ".p-address") or detail["title"]
-            detail["address"] = extract(card, ".p-address") or detail["address"]
-            detail["price_text"] = extract(card, ".p-price") or detail["price_text"]
-            location = extract(card, ".p-location") or ""
-            if " - " in location:
-                detail["province"] = location.rsplit(" - ", 1)[-1].strip().title()
-            address_parts = [part.strip() for part in (detail["address"] or "").split(",") if part.strip()]
-            if address_parts:
-                detail["city"] = address_parts[-1].title()
-        description_label = soup.find(class_="c--title1", string=re.compile("deskripsi", re.I))
-        if description_label:
-            paragraph = description_label.find_next("p")
-            detail["description"] = clean_text(paragraph.get_text(" ", strip=True)) if paragraph else None
+        # ERA streams the complete listing dict in a Next.js RSC envelope.
+        # Reading it avoids brittle Tailwind selectors.
+        rsc = Rumah123DetailParser().rsc_text(html)
+        listing = json_after(rsc, "listing") if rsc else None
+        if not isinstance(listing, dict):
+            return detail
+
+        detail["title"] = to_text(listing.get("tagline") or listing.get("notes")) or detail["title"]
+        detail["description"] = to_text(listing.get("description")) or detail["description"]
+        detail["price_text"] = to_text(listing.get("price")) or detail["price_text"]
+        detail["address"] = (
+            to_text(listing.get("full_address") or listing.get("address")) or detail["address"]
+        )
+        detail["province"] = to_text(listing.get("province")) or detail["province"]
+        detail["city"] = (
+            to_text(listing.get("city") or listing.get("kota") or listing.get("location"))
+            or detail["city"]
+        )
+        detail["district"] = to_text(listing.get("sub_location")) or detail["district"]
+        coordinates = listing.get("coordinates") or {}
+        if coordinates.get("lat") not in (None, "", 0, "0"):
+            detail["latitude"] = coordinates.get("lat")
+            detail["longitude"] = coordinates.get("lng")
+        detail["date_posted"] = to_text(listing.get("published_date") or listing.get("date_listing"))
+        detail["date_modified"] = to_text(listing.get("date_updated"))
+
+        attributes = detail["attributes"]
+        for key in (
+            "listing_code", "uuid", "method", "status", "type", "land_area",
+            "building_area", "bedroom", "bathroom", "floor", "electric",
+            "garage", "car_port", "maid_bedroom", "maid_bathroom", "certificate",
+            "certificate_type", "conditions", "furnishing", "property_condition",
+            "imb", "rent_period", "view_count", "expired_date",
+        ):
+            value = to_text(listing.get(key))
+            if value not in (None, ""):
+                attributes[snake(key)] = value
         return detail
