@@ -457,11 +457,12 @@ WEBSITES: list[SiteConfig] = [
         display_name="Brighton Indonesia",
         base_url="https://www.brighton.co.id",
         start_urls=(
-            StartUrl("https://www.brighton.co.id/dijual", "property", ListingType.SALE),
-            StartUrl("https://www.brighton.co.id/disewakan", "property", ListingType.RENT),
+            StartUrl("https://www.brighton.co.id/dijual?query=&page=0", "property", ListingType.SALE),
+            StartUrl("https://www.brighton.co.id/disewa?query=&page=0", "property", ListingType.RENT),
         ),
         fetcher=FetcherType.CURL_CFFI,
-        pagination=PaginationConfig(mode="query", param="page", start=1),
+        # Brighton's Next.js search is zero based (page=0 is the first page).
+        pagination=PaginationConfig(mode="query", param="page", start=0),
         max_pages=1,
         listing_id_regex=r"/cari-properti/view/([^/?#]+)",
         detail_parser="property_etl.crawlers.details.BaseDetailParser",
@@ -477,14 +478,20 @@ WEBSITES: list[SiteConfig] = [
     SiteConfig(
         name="era",
         display_name="ERA Indonesia",
-        base_url="https://properti.eraindonesia.com",
-        start_urls=(StartUrl("https://properti.eraindonesia.com/properti", "property", ListingType.SALE),),
+        # Public API used by eraindonesia.com/properties itself.  The retired
+        # properti.eraindonesia.com page returned no usable detail targets.
+        base_url="https://adminera.eraindonesia.com",
+        start_urls=(
+            StartUrl("https://adminera.eraindonesia.com/api/search/properties?method=buy&page=1", "property", ListingType.SALE),
+            StartUrl("https://adminera.eraindonesia.com/api/search/properties?method=rent&page=1", "property", ListingType.RENT),
+        ),
         fetcher=FetcherType.CURL_CFFI,
         pagination=PaginationConfig(mode="query", param="page", start=1),
         max_pages=1,
-        listing_id_regex=r"/properti/(O\d+)",
+        listing_id_regex=r"/properties/([A-Z]\d+)(?:/|[?#]|$)",
         detail_parser="property_etl.crawlers.sites.era.EraDetailParser",
         crawler_class="property_etl.crawlers.sites.era.EraCrawler",
+        extra_headers={"Accept": "application/json"},
         selectors={},
     ),
     # ---------------------------------------------------------- Ray White ---
@@ -493,8 +500,8 @@ WEBSITES: list[SiteConfig] = [
         display_name="Ray White Indonesia",
         base_url="https://www.raywhite.co.id",
         start_urls=(
-            StartUrl("https://www.raywhite.co.id/jual", "property", ListingType.SALE),
-            StartUrl("https://www.raywhite.co.id/sewa", "property", ListingType.RENT),
+            StartUrl("https://www.raywhite.co.id/jual?page=1", "property", ListingType.SALE),
+            StartUrl("https://www.raywhite.co.id/sewa?page=1", "property", ListingType.RENT),
         ),
         fetcher=FetcherType.CURL_CFFI,
         pagination=PaginationConfig(mode="query", param="page", start=1),
