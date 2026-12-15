@@ -12,7 +12,7 @@ import re
 import time
 from dataclasses import dataclass, field, replace
 from typing import Any, Iterator
-from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse, urljoin
 from urllib.robotparser import RobotFileParser
 
 from bs4 import BeautifulSoup
@@ -72,7 +72,7 @@ class BaseCrawler:
         self.stats = CrawlStats()
         self._seen_ids: set[str] = set()
         self._robots: RobotFileParser | None = None
-        self.max_pages = settings.crawler_max_pages or site.max_pages
+        self.max_pages = settings.crawler_max_pages or (1_000_000 if site.name == "raywhite" else site.max_pages)
 
     # ------------------------------------------------------------------ main
     def crawl(self) -> Iterator[PageResult]:
@@ -221,12 +221,48 @@ class BaseCrawler:
                 continue
             self._seen_ids.add(listing_id)
             records.append(self.enrich(raw, listing_id, start_url, page_number, position, fetch))
+        if records and self.site.name == "raywhite":
+            self._raywhite_details(records)
         self.stats.records += len(records)
         self.log.info(
             f"[{self.site.name}] page {page_number} {fetch.final_url} -> {len(records)} listings "
             f"({fetch.fetcher}, {fetch.elapsed_seconds}s)"
         )
         return records
+
+    def _raywhite_details(self, records: list[dict]) -> None:
+        """Shared by the CLI, Dagster, Crawlee and Scrapling page handlers."""
+        client = build_fetcher(self.site.fetcher, self.log, proxy=self.settings.crawler_proxy,
+                           headers=self.site.extra_headers, headless=self.settings.crawler_headless)
+        with client:
+            for record in records:
+                url = urljoin(self.site.base_url, record.get("url") or "")
+                record["detail_status"] = "failed"
+                try:
+                    if (urlparse(url).netloc != urlparse(self.site.base_url).netloc
+                            or not urlparse(url).path.startswith("/properti/")):
+                        raise ValueError("Invalid Ray White detail URL")
+                    if not self.allowed_by_robots(url):
+                        self.stats.pages_skipped_robots += 1
+                        record["detail_status"] = "disallowed"
+                        continue
+                    self.polite_sleep()
+                    response = client.fetch(url, wait_for_selector=None)
+                    if response.status_code in (403, 429) or self.is_challenge_page(response.html):
+                        raise BlockedError(f"Access restricted at {url}")
+                    if not response.ok:
+                        raise ValueError(f"HTTP {response.status_code}")
+                    record.update(parse_raywhite(response.html, record["listing_id"]))
+                    record["detail_status"] = "ok"
+                except BlockedError:
+                    raise
+                except Exception as exc:
+                    self.stats.errors.append(f"{url}: {exc}")
+                    self.log.warning(f"Ray White detail failed for {url}: {exc}")
+                finally:
+                    record["price_raw"] = record.get("price")
+                    record["price_numeric"] = raywhite_amount(str(record["price_raw"] or ""))
+                    record[C.COL_RECORD_HASH] = record_hash(record, C.HASH_EXCLUDED_FIELDS | {C.COL_RECORD_HASH})
 
     @staticmethod
     def is_challenge_page(html: str) -> bool:
@@ -254,6 +290,60 @@ class BaseCrawler:
         record[C.COL_SCRAPED_AT] = fetch.fetched_at.isoformat()
         record[C.COL_BATCH_ID] = self.batch_id
         return record
+
+
+
+def raywhite_amount(raw: str | None) -> int | None:
+    """Parse one IDR amount, without multiplying a rental rate by its period."""
+    match = re.fullmatch(
+        r"(?:IDR|Rp\.?)?\s*([\d.,]+)\s*(rb|ribu|jt|juta|m|miliar|milyar|triliun)?"
+        r"(?:\s*/.*)?", (raw or "").strip(), re.I,
+    )
+    if not match:
+        return None
+    number, unit = match.groups()
+    if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", number):
+        number = re.sub(r"[.,]", "", number)
+    if not re.fullmatch(r"\d+(?:[.,]\d{1,2})?", number):
+        return None
+    scale = {"rb": 3, "ribu": 3, "jt": 6, "juta": 6, "m": 9, "miliar": 9,
+             "milyar": 9, "triliun": 12}.get((unit or "").lower(), 0)
+    whole, _, fraction = number.replace(",", ".").partition(".")
+    if len(fraction) > scale:
+        return None
+    return int(whole + fraction.ljust(scale, "0"))
+
+
+def parse_raywhite(html: str, listing_id: str) -> dict[str, Any]:
+    soup = make_soup(html)
+    specs = {}
+    for row in soup.select("table.table-borderless tr"):
+        cells = row.find_all(["td", "th"])
+        if len(cells) >= 2:
+            label, value = (c.get_text(" ", strip=True) for c in cells[-2:])
+            if label:
+                specs[label] = re.sub(r"\bm\s+2\b", "m2", " ".join(value.lstrip(":").split()))
+    if specs.get("Listing ID") != listing_id:
+        raise ValueError("Missing or mismatched Ray White listing ID")
+
+    raw = None
+    for node in soup.select("p + h3, #price, #prices"):
+        if node.name == "h3" and node.find_previous_sibling().get_text(strip=True).lower() == "harga properti":
+            raw = node.get_text(" ", strip=True)
+            break
+        if node.get("id") and not raw:
+            raw = node.get_text(" ", strip=True)
+    fields = {"Live ID": "live_id", "Certificate": "certificate", "Land Size": "land_area",
+              "Building Size": "building_area", "Bedroom": "bedrooms", "Bathroom": "bathrooms"}
+    result = {key: specs[label] for label, key in fields.items() if specs.get(label)}
+    result["specifications"] = specs
+    result["specs"] = " | ".join(f"{key}: {value}" for key, value in specs.items())
+    description = soup.select_one("h2 + p.lead")
+    if description:
+        result["description"] = description.get_text("\n", strip=True)
+    if raw:
+        result["price"] = raw
+    return result
 
 
 class GenericCrawler(BaseCrawler):
