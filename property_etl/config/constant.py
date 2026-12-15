@@ -401,6 +401,7 @@ WEBSITES: list[SiteConfig] = [
         pagination=PaginationConfig(mode="query", param="page", start=1),
         max_pages=1,
         listing_id_regex=r"/Property/([^/?#]+)",
+        detail_parser="property_etl.crawlers.details.BaseDetailParser",
         selectors={
             "listing_card": ".property-card.shared-property-card",
             "title": ".shared-property-card__title",
@@ -420,6 +421,7 @@ WEBSITES: list[SiteConfig] = [
         pagination=PaginationConfig(mode="query", param="page", start=1),
         max_pages=1,
         listing_id_regex=r"-(\d+[A-Z]?\d*)/?(?:[?#]|$)",
+        detail_parser="property_etl.crawlers.details.BaseDetailParser",
         selectors={
             "listing_card": "div.ant-card:has(a[href*='/properties/'])",
             "title": "h5",
@@ -439,6 +441,7 @@ WEBSITES: list[SiteConfig] = [
         fetcher=FetcherType.CURL_CFFI,
         pagination=PaginationConfig(mode="query", param="page", start=1),
         max_pages=1,
+        detail_parser="property_etl.crawlers.details.BaseDetailParser",
         selectors={
             "listing_card": "[class*='property-card'], [class*='PropertyCard'], article",
             "title": "h2, h3",
@@ -461,6 +464,7 @@ WEBSITES: list[SiteConfig] = [
         pagination=PaginationConfig(mode="query", param="page", start=1),
         max_pages=1,
         listing_id_regex=r"/cari-properti/view/([^/?#]+)",
+        detail_parser="property_etl.crawlers.details.BaseDetailParser",
         selectors={
             "listing_card": "div.rounded-2xl.shadow-lg.h-full:has(a[href*='/cari-properti/view/'])",
             "title": "a[href*='/cari-properti/view/']",
@@ -496,6 +500,7 @@ WEBSITES: list[SiteConfig] = [
         pagination=PaginationConfig(mode="query", param="page", start=1),
         max_pages=1,
         listing_id_regex=r"/properti/(\d+)(?:/|[?#]|$)",
+        detail_parser="property_etl.crawlers.details.RayWhiteDetailParser",
         selectors={
             "listing_card": "div.card.position-relative",
             "title": "a[href*='/properti/']",
@@ -520,6 +525,7 @@ WEBSITES: list[SiteConfig] = [
         pagination=PaginationConfig(mode="query", param="page", start=1),
         max_pages=1,
         listing_id_regex=r"(.+)",
+        detail_parser="property_etl.crawlers.details.BaseDetailParser",
         crawler_class="property_etl.crawlers.sites.knightfrank.KnightFrankCrawler",
         extra_headers={
             "x-kf-appname": "KnightFrank.OneCms.Search",
