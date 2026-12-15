@@ -25,6 +25,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Iterator
+from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
 
 from bs4 import BeautifulSoup
@@ -357,6 +358,48 @@ class LamudiDetailParser(BaseDetailParser):
         return detail
 
 
+class RayWhiteDetailParser(BaseDetailParser):
+    """Ray White Indonesia's visible description, price and specification table."""
+
+    name = "raywhite_detail"
+
+    def parse(self, html: str, url: str) -> dict[str, Any]:
+        detail = super().parse(html, url)
+        soup = make_soup(html)
+
+        heading = soup.select_one("h2")
+        if heading:
+            detail["title"] = clean_text(heading.get_text(" ", strip=True)) or detail["title"]
+        description = soup.select_one("h2 + p.lead")
+        if description:
+            detail["description"] = clean_text(description.get_text("\n", strip=True))
+
+        # Scope this to the Specification table. The KPR simulation below it is
+        # another table and must never be interpreted as property attributes.
+        attributes: dict[str, str] = {}
+        for row in soup.select("table.table-borderless tr"):
+            cells = row.find_all(["th", "td"])
+            if len(cells) < 2:
+                continue
+            label = clean_text(cells[-2].get_text(" ", strip=True))
+            value = clean_text(cells[-1].get_text(" ", strip=True).lstrip(": "))
+            if label and value:
+                attributes[snake(label)] = re.sub(r"\bm\s+2\b", "m2", value)
+        if attributes:
+            detail["attributes"] = attributes
+
+        for node in soup.select("#price, #prices, p + h3"):
+            if node.name == "h3":
+                label = node.find_previous_sibling("p")
+                if not label or clean_text(label.get_text(" ", strip=True)).lower() != "harga properti":
+                    continue
+            price = clean_text(node.get_text(" ", strip=True))
+            if price:
+                detail["price_text"] = price
+                break
+        return detail
+
+
 def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
     import math
 
@@ -434,21 +477,32 @@ class DetailCrawler:
         self.batch_id = batch_id
         self.parser = parser or load_detail_parser(site)
         self.stats = DetailStats()
-        self._robots: RobotFileParser | None = None
+        self._robots: dict[str, RobotFileParser] = {}
 
     def allowed_by_robots(self, url: str) -> bool:
         if not self.settings.crawler_respect_robots_txt:
             return True
-        if self._robots is None:
-            self._robots = RobotFileParser()
-            text = CurlCffiFetcher(self.log).get_text(self.site.base_url.rstrip("/") + "/robots.txt")
-            self._robots.parse(text.splitlines() if text else [])
-        return self._robots.can_fetch("*", url)
+        parsed = urlparse(url)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            return False
+        origin = f"{parsed.scheme}://{parsed.netloc}"
+        if origin not in self._robots:
+            robots = RobotFileParser()
+            robots.set_url(origin + "/robots.txt")
+            text = CurlCffiFetcher(self.log).get_text(origin + "/robots.txt")
+            robots.parse(text.splitlines() if text else [])
+            self._robots[origin] = robots
+        return self._robots[origin].can_fetch(C.CRAWLER_USER_AGENT_NAME, url)
 
     def crawl(self, targets: list[DetailTarget]) -> Iterator[DetailResult]:
         self.stats.targets = len(targets)
+        target_hosts = {urlparse(t.listing_url).netloc for t in targets}
+        base_host = urlparse(self.site.base_url).netloc
+        # Some search sources are APIs while their detail URLs are normal public
+        # web pages (Knight Frank). Do not send API-only Accept/auth headers there.
+        headers = self.site.extra_headers if target_hosts <= {base_host} else {}
         fetcher = build_fetcher(self.site.fetcher, self.log, proxy=self.settings.crawler_proxy,
-                                headers=self.site.extra_headers, headless=self.settings.crawler_headless)
+                                headers=headers, headless=self.settings.crawler_headless)
         with fetcher:
             for n, target in enumerate(targets, start=1):
                 if not self.allowed_by_robots(target.listing_url):
