@@ -152,11 +152,18 @@ python -m scripts.crawl_scrapling --sites all --max-pages 0
 ```
 
 The batch writes compressed JSONL and raw HTML to object storage and loads listing records into
-`bronze.raw_listings`. `all` includes Knight Frank, Ray White, OLX, Rumah123, CariProperti,
-Brighton, ERA, REMAX, and Harcourts; `--max-pages 0` follows pagination until no listings remain.
+`bronze.raw_listings`. `all` dynamically includes every enabled source: Knight Frank, Ray White,
+OLX, Rumah123, Lamudi, 99.co, CariProperti, Brighton, ERA, REMAX, and Harcourts;
+`--max-pages 0` follows pagination until no listings remain.
 A site returning a bot challenge is marked blocked and no bypass mode is attempted. `--sites`
 also accepts comma-separated keys from
 `property_etl/config/constant.py`.
+
+After the result pages finish, the command automatically runs
+`listing_details_and_transform` with `DETAIL_MAX_PER_RUN=0` for the selected sources. It opens
+every new/changed/stale property URL, stores the raw detail HTML and parsed description/specs,
+loads detail rows to bronze, and rebuilds Silver/Gold/CSV. Use `--skip-details` only when tuning
+search-page selectors.
 
 After a crawl, export the raw listing table to an Excel-friendly CSV:
 
@@ -169,12 +176,14 @@ The export writes a dated copy and refreshes `exports/scrapling/latest/bronze/ra
 For the full Scrapling run, `scripts/export_after_crawl.ps1` waits until the crawler exits, then
 `scripts/export_push_site_csvs.py` writes one or more CSV parts per source under
 `data/<export-batch>/<site>/` in the `property-listing-map` GitHub repo. Each website is committed
-and pushed separately. Public CSVs include listing fields and omit agent contact details,
-descriptions, and raw card text. This requires the local `.tmp_publish/property-listing-map` clone
+and pushed separately. Public CSVs include listing and detail fields while omitting agent contact
+details and raw card text. This requires the local `.tmp_publish/property-listing-map` clone
 to remain available and authenticated for `git push`.
 
 The per-website batches read from `silver.slv_all_listings_export`, which keeps sale and rent
-ads plus records still needing QA in the requested 26-column layout. Use
+ads plus records still needing QA. It includes raw and numeric prices, full detail description,
+the raw specification JSON, normalized certificate/address, detail HTTP status and crawl time.
+Use
 `silver.slv_listings_analytics` / `gold.fct_listings` for the stricter deduplicated market view.
 
 To continue an interrupted crawl from its last persisted listing page, pass its batch ID from
@@ -211,7 +220,7 @@ silver uses when the location text has no province.
 
 ### Listing detail pages
 The search-result card only has a teaser. For every listing with a native id the
-`bronze/<site>_detail_files` asset fetches its detail page (one request per listing, same
+`bronze/<site>_detail_files` asset fetches its detail page for every enabled source (one request per listing, same
 polite delay and robots.txt rules) and stores raw HTML + parsed JSON in bronze:
 full description, the site's specification table, GPS, nearby places with distances,
 dates and site flags. Parsers: [property_etl/crawlers/details.py](property_etl/crawlers/details.py).
