@@ -14,7 +14,12 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse, urlunparse
 
 from bs4 import BeautifulSoup
@@ -24,17 +29,13 @@ from scrapling.spiders import Request, Response, Spider
 from property_etl.config import constant as C
 from property_etl.config.models import ListingType, StartUrl
 from property_etl.config.settings import get_settings
-from property_etl.crawlers.base import BlockedError, GenericCrawler
-from property_etl.crawlers.registry import build_crawler
+from property_etl.crawlers.base import BlockedError
 from property_etl.crawlers.fetchers import FetchResult
+from property_etl.crawlers.registry import build_crawler
 from property_etl.storage import ObjectStorageClient, PostgresClient
 from property_etl.utils.time import local_today, utc_now
 
-
-REQUESTED_SITES = (
-    "knightfrank", "raywhite", "olx", "rumah123", "cariproperti",
-    "brighton", "era", "remax", "harcourts",
-)
+REQUESTED_SITES = tuple(site.name for site in C.WEBSITES if site.enabled)
 
 
 def _clients():
@@ -429,6 +430,10 @@ def main() -> None:
         "--resume-batch-id", default=None,
         help="continue each source after its last persisted page in this interrupted batch",
     )
+    parser.add_argument(
+        "--skip-details", action="store_true",
+        help="skip the automatic detail-page + dbt job (useful while tuning search selectors)",
+    )
     args = parser.parse_args()
     if args.sites.strip().lower() == "all":
         sites = list(REQUESTED_SITES)
@@ -453,6 +458,27 @@ def main() -> None:
             result = {"site": site, "status": "failed",
                       "error": f"{type(exc).__name__}: {exc}"}
         print(result, flush=True)
+
+    if not args.skip_details:
+        dagster = shutil.which("dagster")
+        if not dagster:
+            candidate = Path(sys.executable).with_name(
+                "dagster.exe" if os.name == "nt" else "dagster"
+            )
+            dagster = str(candidate) if candidate.exists() else None
+        if not dagster:
+            raise RuntimeError("dagster executable not found in the active environment")
+        env = os.environ.copy()
+        env["ENABLED_WEBSITES"] = ",".join(sites)
+        env["DETAIL_CRAWL_ENABLED"] = "true"
+        env["DETAIL_MAX_PER_RUN"] = "0"
+        subprocess.run(
+            [dagster, "job", "execute", "-m", "property_etl.definitions",
+             "-j", "listing_details_and_transform"],
+            cwd=C.PROJECT_ROOT,
+            env=env,
+            check=True,
+        )
 
 
 if __name__ == "__main__":
