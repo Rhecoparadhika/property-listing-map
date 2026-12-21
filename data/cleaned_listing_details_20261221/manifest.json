@@ -1,7 +1,7 @@
 {
   "dataset": "cleaned_property_listing_details",
-  "created_at": "2026-12-21T13:06:14.982900+07:00",
-  "crawl_run_id": "7496f74d-433e-4d35-b8cc-f1a4323e1b0a",
+  "created_at": "2026-12-21T23:27:02.500814+07:00",
+  "crawl_run_id": "7cb85d33-8049-43d1-851e-b93da16c297c",
   "records_by_site": {
     "brighton": 36,
     "era": 513,
@@ -20,57 +20,6 @@
   ],
   "contact_fields_removed": true,
   "crawl_batches": [
-    {
-      "source_name": "brighton",
-      "status": "success",
-      "records": 0,
-      "pages_failed": 0,
-      "stats": {
-        "gone": 0,
-        "kind": "detail",
-        "errors": [],
-        "blocked": false,
-        "records": 0,
-        "targets": 0,
-        "pages_ok": 0,
-        "pages_failed": 0,
-        "pages_skipped_robots": 0
-      }
-    },
-    {
-      "source_name": "cariproperti",
-      "status": "success",
-      "records": 0,
-      "pages_failed": 0,
-      "stats": {
-        "gone": 0,
-        "kind": "detail",
-        "errors": [],
-        "blocked": false,
-        "records": 0,
-        "targets": 0,
-        "pages_ok": 0,
-        "pages_failed": 0,
-        "pages_skipped_robots": 0
-      }
-    },
-    {
-      "source_name": "era",
-      "status": "success",
-      "records": 0,
-      "pages_failed": 0,
-      "stats": {
-        "gone": 0,
-        "kind": "detail",
-        "errors": [],
-        "blocked": false,
-        "records": 0,
-        "targets": 0,
-        "pages_ok": 0,
-        "pages_failed": 0,
-        "pages_skipped_robots": 0
-      }
-    },
     {
       "source_name": "harcourts",
       "status": "failed",
@@ -102,63 +51,29 @@
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-letjen-s-parman-no-28-rt-12-rw-6-tanjung-duren-selatan-west-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/sahid-sudirman-center-jl-jend-sudirman-kav-88: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/sahid-sudirman-center-jl-jend-sudirman-kav-86-jakarta: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/lot-viia-jalan-pahlawan-seribu-cbd-bsd-tangerang-selatan: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-buah-batu-bandung: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-soekarno-hatta-pasirkoja-bandung: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-buah-batu-bandung: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/lot-viia-jalan-pahlawan-seribu-cbd-bsd-tangerang-selatan: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/millenium-centennial-center-jl-jenderal-sudirman-kuningan-karet-kecamatan-setiabudi-kota-jakarta-sel: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-ampera-raya-no-9-10-rw-2-ragunan-ps-minggu-kota-jakarta-selatan-daerah-khusus-ibukota-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/uob-plaza-jalan-m-h-thamrin-kav-8-10-rt-14-rw-20-kebon-melati-tanah-abang-kebon-melati-rt-14-rw-20-k: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-ampera-raya-no-9-10-rw-2-ragunan-ps-minggu-kota-jakarta-selatan-daerah-khusus-ibukota-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-m-h-thamrin-no-28-30-rt-8-rw-4-gondangdia-kec-menteng-kota-jakarta-pusat-daerah-khusus-ibukota-ja: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-h-r-rasuna-said-no-1-rt-1-rw-6-guntur-rt6rw6-kota-jakarta-selatan-daerah-khusus-ibukota-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-tb-simatupang-kav-15-lb-bulus-cilandak-kota-jakarta-selatan-daerah-khusus-ibukota-jakarta: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jalan-hr-rasuna-said-kavling-c-18-12940-daerah-khusus-ibukota-jakarta-daerah-khusus-ibukota-jakarta: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-h-r-rasuna-said-no-1-rt-1-rw-6-guntur-rt6rw6-kota-jakarta-selatan-daerah-khusus-ibukota-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-m-h-thamrin-no-11-rt-8-rw-4-gondangdia-kec-menteng-kota-jakarta-pusat-daerah-khusus-ibukota-jakar: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jalan-hr-rasuna-said-kavling-c-18-12940-daerah-khusus-ibukota-jakarta-daerah-khusus-ibukota-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/tokopedia-tower-tokopedia-tower-ciputra-world-2-jl-prof-dr-satrio-no-3-karet-semanggi-kecamatan-seti: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/the-plaza-office-tower-jalan-m-h-thamrin-kav-28-30-jakarta-pusat-daerah-khusus-ibukota-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-hr-rasuna-said-karet-kuningan-setiabudi-south-jakarta-city-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/south-quarter-tower-b-tb-simatupang-jakarta-selatan: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/the-plaza-office-tower-jalan-m-h-thamrin-kav-28-30-jakarta-pusat-daerah-khusus-ibukota-jakarta: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/kec-citeureup-kabupaten-bogor-jawa-barat: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-jenderal-sudirman-kav-25-rt-10-rw-11-kuningan-karet-tengsin-kecamatan-setiabudi-kota-jakarta-sela: no detail content parsed"
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-jenderal-sudirman-kav-25-rt-10-rw-11-kuningan-karet-tengsin-kecamatan-setiabudi-kota-jakarta-sela: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/kec-citeureup-kabupaten-bogor-jawa-barat: no detail content parsed"
         ],
         "blocked": false,
         "records": 0,
         "targets": 139,
         "pages_ok": 0,
         "pages_failed": 139,
-        "pages_skipped_robots": 0
-      }
-    },
-    {
-      "source_name": "lamudi",
-      "status": "success",
-      "records": 0,
-      "pages_failed": 0,
-      "stats": {
-        "gone": 0,
-        "kind": "detail",
-        "errors": [],
-        "blocked": false,
-        "records": 0,
-        "targets": 0,
-        "pages_ok": 0,
-        "pages_failed": 0,
-        "pages_skipped_robots": 0
-      }
-    },
-    {
-      "source_name": "ninety_nine",
-      "status": "success",
-      "records": 0,
-      "pages_failed": 0,
-      "stats": {
-        "gone": 0,
-        "kind": "detail",
-        "errors": [],
-        "blocked": false,
-        "records": 0,
-        "targets": 0,
-        "pages_ok": 0,
-        "pages_failed": 0,
         "pages_skipped_robots": 0
       }
     },
@@ -183,62 +98,44 @@
     },
     {
       "source_name": "raywhite",
-      "status": "partial",
-      "records": 2269,
+      "status": "failed",
+      "records": 0,
       "pages_failed": 3,
       "stats": {
         "gone": 0,
         "kind": "detail",
         "errors": [
-          "https://www.raywhite.co.id/properti/569959/dijual-rumah-mazenta-residence-sawah-baru-ciputat: FetchError: Giving up on https://www.raywhite.co.id/properti/569959/dijual-rumah-mazenta-residence-sawah-baru-ciputat: HTTP 500 for https://www.raywhite.co.id/properti/569959/dijual-rumah-mazenta-residence-sawah-baru-ciputat",
           "https://www.raywhite.co.id/properti/569736/dijual-gedung-jl-kyai-maja-kebayoran-baru: FetchError: Giving up on https://www.raywhite.co.id/properti/569736/dijual-gedung-jl-kyai-maja-kebayoran-baru: HTTP 500 for https://www.raywhite.co.id/properti/569736/dijual-gedung-jl-kyai-maja-kebayoran-baru",
-          "https://www.raywhite.co.id/properti/569466/ruko-dijual-di-komplek-roxy-mas: FetchError: Giving up on https://www.raywhite.co.id/properti/569466/ruko-dijual-di-komplek-roxy-mas: HTTP 500 for https://www.raywhite.co.id/properti/569466/ruko-dijual-di-komplek-roxy-mas"
+          "https://www.raywhite.co.id/properti/569466/ruko-dijual-di-komplek-roxy-mas: FetchError: Giving up on https://www.raywhite.co.id/properti/569466/ruko-dijual-di-komplek-roxy-mas: HTTP 500 for https://www.raywhite.co.id/properti/569466/ruko-dijual-di-komplek-roxy-mas",
+          "https://www.raywhite.co.id/properti/569959/dijual-rumah-mazenta-residence-sawah-baru-ciputat: FetchError: Giving up on https://www.raywhite.co.id/properti/569959/dijual-rumah-mazenta-residence-sawah-baru-ciputat: HTTP 500 for https://www.raywhite.co.id/properti/569959/dijual-rumah-mazenta-residence-sawah-baru-ciputat"
         ],
         "blocked": false,
-        "records": 2269,
-        "targets": 2272,
-        "pages_ok": 2269,
-        "pages_failed": 3,
-        "pages_skipped_robots": 0
-      }
-    },
-    {
-      "source_name": "remax",
-      "status": "success",
-      "records": 0,
-      "pages_failed": 0,
-      "stats": {
-        "gone": 0,
-        "kind": "detail",
-        "errors": [],
-        "blocked": false,
         "records": 0,
-        "targets": 0,
+        "targets": 3,
         "pages_ok": 0,
-        "pages_failed": 0,
+        "pages_failed": 3,
         "pages_skipped_robots": 0
       }
     },
     {
       "source_name": "rumah123",
       "status": "partial",
-      "records": 8416,
-      "pages_failed": 5,
+      "records": 1,
+      "pages_failed": 4,
       "stats": {
-        "gone": 99,
+        "gone": 0,
         "kind": "detail",
         "errors": [
           "https://www.rumah123.com/properti/badung-nusa-dua/las9506184/: FetchError: Giving up on https://www.rumah123.com/properti/badung-nusa-dua/las9506184/: HTTP 429 for https://www.rumah123.com/properti/badung-nusa-dua/las9506184/",
           "https://www.rumah123.com/properti/bandung-summarecon-bandung/ruko-bagus-lokasi-di-ruby-commercial-summarecon-bandung-shs10375878/: FetchError: Giving up on https://www.rumah123.com/properti/bandung-summarecon-bandung/ruko-bagus-lokasi-di-ruby-commercial-summarecon-bandung-shs10375878/: HTTP 429 for https://www.rumah123.com/properti/bandung-summarecon-bandung/ruko-bagus-lokasi-di-ruby-commercial-summarecon-bandung-shs10375878/",
           "https://www.rumah123.com/properti/tangerang-alam-sutera/aps7898550/: FetchError: Giving up on https://www.rumah123.com/properti/tangerang-alam-sutera/aps7898550/: HTTP 429 for https://www.rumah123.com/properti/tangerang-alam-sutera/aps7898550/",
-          "https://www.rumah123.com/properti/tangerang-alam-sutera/disewa-apartemen-silkwood-alam-sutera-view-city-danau-apr7916130/: FetchError: Giving up on https://www.rumah123.com/properti/tangerang-alam-sutera/disewa-apartemen-silkwood-alam-sutera-view-city-danau-apr7916130/: HTTP 429 for https://www.rumah123.com/properti/tangerang-alam-sutera/disewa-apartemen-silkwood-alam-sutera-view-city-danau-apr7916130/",
-          "https://www.rumah123.com/properti/jakarta-selatan-tebet/dijual-3br-apartemen-the-lavande-residences-aps7804278/: FetchError: Giving up on https://www.rumah123.com/properti/jakarta-selatan-tebet/dijual-3br-apartemen-the-lavande-residences-aps7804278/: HTTP 504 for https://www.rumah123.com/properti/jakarta-selatan-tebet/dijual-3br-apartemen-the-lavande-residences-aps7804278/"
+          "https://www.rumah123.com/properti/tangerang-alam-sutera/disewa-apartemen-silkwood-alam-sutera-view-city-danau-apr7916130/: FetchError: Giving up on https://www.rumah123.com/properti/tangerang-alam-sutera/disewa-apartemen-silkwood-alam-sutera-view-city-danau-apr7916130/: HTTP 429 for https://www.rumah123.com/properti/tangerang-alam-sutera/disewa-apartemen-silkwood-alam-sutera-view-city-danau-apr7916130/"
         ],
         "blocked": false,
-        "records": 8416,
-        "targets": 8421,
-        "pages_ok": 8317,
-        "pages_failed": 5,
+        "records": 1,
+        "targets": 5,
+        "pages_ok": 1,
+        "pages_failed": 4,
         "pages_skipped_robots": 0
       }
     }
@@ -275,23 +172,23 @@
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-letjen-s-parman-no-28-rt-12-rw-6-tanjung-duren-selatan-west-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/sahid-sudirman-center-jl-jend-sudirman-kav-88: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/sahid-sudirman-center-jl-jend-sudirman-kav-86-jakarta: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/lot-viia-jalan-pahlawan-seribu-cbd-bsd-tangerang-selatan: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-buah-batu-bandung: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-soekarno-hatta-pasirkoja-bandung: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-buah-batu-bandung: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/lot-viia-jalan-pahlawan-seribu-cbd-bsd-tangerang-selatan: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/millenium-centennial-center-jl-jenderal-sudirman-kuningan-karet-kecamatan-setiabudi-kota-jakarta-sel: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-ampera-raya-no-9-10-rw-2-ragunan-ps-minggu-kota-jakarta-selatan-daerah-khusus-ibukota-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/uob-plaza-jalan-m-h-thamrin-kav-8-10-rt-14-rw-20-kebon-melati-tanah-abang-kebon-melati-rt-14-rw-20-k: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-ampera-raya-no-9-10-rw-2-ragunan-ps-minggu-kota-jakarta-selatan-daerah-khusus-ibukota-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-m-h-thamrin-no-28-30-rt-8-rw-4-gondangdia-kec-menteng-kota-jakarta-pusat-daerah-khusus-ibukota-ja: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-h-r-rasuna-said-no-1-rt-1-rw-6-guntur-rt6rw6-kota-jakarta-selatan-daerah-khusus-ibukota-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-tb-simatupang-kav-15-lb-bulus-cilandak-kota-jakarta-selatan-daerah-khusus-ibukota-jakarta: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jalan-hr-rasuna-said-kavling-c-18-12940-daerah-khusus-ibukota-jakarta-daerah-khusus-ibukota-jakarta: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-h-r-rasuna-said-no-1-rt-1-rw-6-guntur-rt6rw6-kota-jakarta-selatan-daerah-khusus-ibukota-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-m-h-thamrin-no-11-rt-8-rw-4-gondangdia-kec-menteng-kota-jakarta-pusat-daerah-khusus-ibukota-jakar: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jalan-hr-rasuna-said-kavling-c-18-12940-daerah-khusus-ibukota-jakarta-daerah-khusus-ibukota-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/tokopedia-tower-tokopedia-tower-ciputra-world-2-jl-prof-dr-satrio-no-3-karet-semanggi-kecamatan-seti: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/the-plaza-office-tower-jalan-m-h-thamrin-kav-28-30-jakarta-pusat-daerah-khusus-ibukota-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-hr-rasuna-said-karet-kuningan-setiabudi-south-jakarta-city-jakarta: no detail content parsed",
           "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/south-quarter-tower-b-tb-simatupang-jakarta-selatan: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/the-plaza-office-tower-jalan-m-h-thamrin-kav-28-30-jakarta-pusat-daerah-khusus-ibukota-jakarta: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/kec-citeureup-kabupaten-bogor-jawa-barat: no detail content parsed",
-          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-jenderal-sudirman-kav-25-rt-10-rw-11-kuningan-karet-tengsin-kecamatan-setiabudi-kota-jakarta-sela: no detail content parsed"
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/jl-jenderal-sudirman-kav-25-rt-10-rw-11-kuningan-karet-tengsin-kecamatan-setiabudi-kota-jakarta-sela: no detail content parsed",
+          "https://www.knightfrank.co.id/properties/commercial/to-rent/indonesia/kec-citeureup-kabupaten-bogor-jawa-barat: no detail content parsed"
         ],
         "blocked": false,
         "records": 0,
@@ -322,21 +219,21 @@
     },
     {
       "source_name": "raywhite",
-      "status": "partial",
-      "records": 2269,
+      "status": "failed",
+      "records": 0,
       "pages_failed": 3,
       "stats": {
         "gone": 0,
         "kind": "detail",
         "errors": [
-          "https://www.raywhite.co.id/properti/569959/dijual-rumah-mazenta-residence-sawah-baru-ciputat: FetchError: Giving up on https://www.raywhite.co.id/properti/569959/dijual-rumah-mazenta-residence-sawah-baru-ciputat: HTTP 500 for https://www.raywhite.co.id/properti/569959/dijual-rumah-mazenta-residence-sawah-baru-ciputat",
           "https://www.raywhite.co.id/properti/569736/dijual-gedung-jl-kyai-maja-kebayoran-baru: FetchError: Giving up on https://www.raywhite.co.id/properti/569736/dijual-gedung-jl-kyai-maja-kebayoran-baru: HTTP 500 for https://www.raywhite.co.id/properti/569736/dijual-gedung-jl-kyai-maja-kebayoran-baru",
-          "https://www.raywhite.co.id/properti/569466/ruko-dijual-di-komplek-roxy-mas: FetchError: Giving up on https://www.raywhite.co.id/properti/569466/ruko-dijual-di-komplek-roxy-mas: HTTP 500 for https://www.raywhite.co.id/properti/569466/ruko-dijual-di-komplek-roxy-mas"
+          "https://www.raywhite.co.id/properti/569466/ruko-dijual-di-komplek-roxy-mas: FetchError: Giving up on https://www.raywhite.co.id/properti/569466/ruko-dijual-di-komplek-roxy-mas: HTTP 500 for https://www.raywhite.co.id/properti/569466/ruko-dijual-di-komplek-roxy-mas",
+          "https://www.raywhite.co.id/properti/569959/dijual-rumah-mazenta-residence-sawah-baru-ciputat: FetchError: Giving up on https://www.raywhite.co.id/properti/569959/dijual-rumah-mazenta-residence-sawah-baru-ciputat: HTTP 500 for https://www.raywhite.co.id/properti/569959/dijual-rumah-mazenta-residence-sawah-baru-ciputat"
         ],
         "blocked": false,
-        "records": 2269,
-        "targets": 2272,
-        "pages_ok": 2269,
+        "records": 0,
+        "targets": 3,
+        "pages_ok": 0,
         "pages_failed": 3,
         "pages_skipped_robots": 0
       }
@@ -344,23 +241,22 @@
     {
       "source_name": "rumah123",
       "status": "partial",
-      "records": 8416,
-      "pages_failed": 5,
+      "records": 1,
+      "pages_failed": 4,
       "stats": {
-        "gone": 99,
+        "gone": 0,
         "kind": "detail",
         "errors": [
           "https://www.rumah123.com/properti/badung-nusa-dua/las9506184/: FetchError: Giving up on https://www.rumah123.com/properti/badung-nusa-dua/las9506184/: HTTP 429 for https://www.rumah123.com/properti/badung-nusa-dua/las9506184/",
           "https://www.rumah123.com/properti/bandung-summarecon-bandung/ruko-bagus-lokasi-di-ruby-commercial-summarecon-bandung-shs10375878/: FetchError: Giving up on https://www.rumah123.com/properti/bandung-summarecon-bandung/ruko-bagus-lokasi-di-ruby-commercial-summarecon-bandung-shs10375878/: HTTP 429 for https://www.rumah123.com/properti/bandung-summarecon-bandung/ruko-bagus-lokasi-di-ruby-commercial-summarecon-bandung-shs10375878/",
           "https://www.rumah123.com/properti/tangerang-alam-sutera/aps7898550/: FetchError: Giving up on https://www.rumah123.com/properti/tangerang-alam-sutera/aps7898550/: HTTP 429 for https://www.rumah123.com/properti/tangerang-alam-sutera/aps7898550/",
-          "https://www.rumah123.com/properti/tangerang-alam-sutera/disewa-apartemen-silkwood-alam-sutera-view-city-danau-apr7916130/: FetchError: Giving up on https://www.rumah123.com/properti/tangerang-alam-sutera/disewa-apartemen-silkwood-alam-sutera-view-city-danau-apr7916130/: HTTP 429 for https://www.rumah123.com/properti/tangerang-alam-sutera/disewa-apartemen-silkwood-alam-sutera-view-city-danau-apr7916130/",
-          "https://www.rumah123.com/properti/jakarta-selatan-tebet/dijual-3br-apartemen-the-lavande-residences-aps7804278/: FetchError: Giving up on https://www.rumah123.com/properti/jakarta-selatan-tebet/dijual-3br-apartemen-the-lavande-residences-aps7804278/: HTTP 504 for https://www.rumah123.com/properti/jakarta-selatan-tebet/dijual-3br-apartemen-the-lavande-residences-aps7804278/"
+          "https://www.rumah123.com/properti/tangerang-alam-sutera/disewa-apartemen-silkwood-alam-sutera-view-city-danau-apr7916130/: FetchError: Giving up on https://www.rumah123.com/properti/tangerang-alam-sutera/disewa-apartemen-silkwood-alam-sutera-view-city-danau-apr7916130/: HTTP 429 for https://www.rumah123.com/properti/tangerang-alam-sutera/disewa-apartemen-silkwood-alam-sutera-view-city-danau-apr7916130/"
         ],
         "blocked": false,
-        "records": 8416,
-        "targets": 8421,
-        "pages_ok": 8317,
-        "pages_failed": 5,
+        "records": 1,
+        "targets": 5,
+        "pages_ok": 1,
+        "pages_failed": 4,
         "pages_skipped_robots": 0
       }
     }
