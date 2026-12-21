@@ -1,0 +1,354 @@
+{
+  "dataset": "cleaned_property_listing_details",
+  "source_dataset": "data/cleaned_listing_details_20261221",
+  "format": "CSV UTF-8",
+  "split_rows": 5000,
+  "total_records": 61817,
+  "files_by_site": {
+    "brighton": [
+      {
+        "file": "brighton_part_0001.csv",
+        "rows": 36
+      }
+    ],
+    "era": [
+      {
+        "file": "era_part_0001.csv",
+        "rows": 513
+      }
+    ],
+    "harcourts": [
+      {
+        "file": "harcourts_part_0001.csv",
+        "rows": 5000
+      },
+      {
+        "file": "harcourts_part_0002.csv",
+        "rows": 739
+      }
+    ],
+    "knightfrank": [
+      {
+        "file": "knightfrank_part_0001.csv",
+        "rows": 1
+      }
+    ],
+    "lamudi": [
+      {
+        "file": "lamudi_part_0001.csv",
+        "rows": 175
+      }
+    ],
+    "ninety_nine": [
+      {
+        "file": "ninety_nine_part_0001.csv",
+        "rows": 4250
+      }
+    ],
+    "raywhite": [
+      {
+        "file": "raywhite_part_0001.csv",
+        "rows": 5000
+      },
+      {
+        "file": "raywhite_part_0002.csv",
+        "rows": 5000
+      },
+      {
+        "file": "raywhite_part_0003.csv",
+        "rows": 5000
+      },
+      {
+        "file": "raywhite_part_0004.csv",
+        "rows": 5000
+      },
+      {
+        "file": "raywhite_part_0005.csv",
+        "rows": 655
+      }
+    ],
+    "remax": [
+      {
+        "file": "remax_part_0001.csv",
+        "rows": 371
+      }
+    ],
+    "rumah123": [
+      {
+        "file": "rumah123_part_0001.csv",
+        "rows": 5000
+      },
+      {
+        "file": "rumah123_part_0002.csv",
+        "rows": 5000
+      },
+      {
+        "file": "rumah123_part_0003.csv",
+        "rows": 5000
+      },
+      {
+        "file": "rumah123_part_0004.csv",
+        "rows": 5000
+      },
+      {
+        "file": "rumah123_part_0005.csv",
+        "rows": 5000
+      },
+      {
+        "file": "rumah123_part_0006.csv",
+        "rows": 5000
+      },
+      {
+        "file": "rumah123_part_0007.csv",
+        "rows": 77
+      }
+    ]
+  },
+  "columns_by_site": {
+    "brighton": [
+      "address",
+      "attributes",
+      "city",
+      "date_modified",
+      "date_posted",
+      "description",
+      "detail_url",
+      "district",
+      "facilities",
+      "flags",
+      "http_status",
+      "latitude",
+      "listing_id",
+      "listing_record_hash",
+      "listing_url",
+      "longitude",
+      "old_price",
+      "parser",
+      "poi",
+      "price_text",
+      "province",
+      "record_hash",
+      "scraped_at",
+      "source_name",
+      "title"
+    ],
+    "era": [
+      "address",
+      "attributes",
+      "city",
+      "date_modified",
+      "date_posted",
+      "description",
+      "detail_url",
+      "district",
+      "facilities",
+      "flags",
+      "http_status",
+      "latitude",
+      "listing_id",
+      "listing_record_hash",
+      "listing_url",
+      "longitude",
+      "old_price",
+      "parser",
+      "poi",
+      "price_text",
+      "province",
+      "record_hash",
+      "scraped_at",
+      "source_name",
+      "title"
+    ],
+    "harcourts": [
+      "address",
+      "attributes",
+      "city",
+      "date_modified",
+      "date_posted",
+      "description",
+      "detail_url",
+      "district",
+      "facilities",
+      "flags",
+      "http_status",
+      "latitude",
+      "listing_id",
+      "listing_record_hash",
+      "listing_url",
+      "longitude",
+      "old_price",
+      "parser",
+      "poi",
+      "price_text",
+      "province",
+      "record_hash",
+      "scraped_at",
+      "source_name",
+      "title"
+    ],
+    "knightfrank": [
+      "address",
+      "attributes",
+      "city",
+      "date_modified",
+      "date_posted",
+      "description",
+      "detail_url",
+      "district",
+      "facilities",
+      "flags",
+      "http_status",
+      "latitude",
+      "listing_id",
+      "listing_record_hash",
+      "listing_url",
+      "longitude",
+      "old_price",
+      "parser",
+      "poi",
+      "price_text",
+      "province",
+      "record_hash",
+      "scraped_at",
+      "source_name",
+      "title"
+    ],
+    "lamudi": [
+      "address",
+      "attributes",
+      "city",
+      "date_modified",
+      "date_posted",
+      "description",
+      "detail_url",
+      "district",
+      "facilities",
+      "flags",
+      "http_status",
+      "latitude",
+      "listing_id",
+      "listing_record_hash",
+      "listing_url",
+      "longitude",
+      "old_price",
+      "parser",
+      "poi",
+      "price_text",
+      "province",
+      "record_hash",
+      "scraped_at",
+      "source_name",
+      "title"
+    ],
+    "ninety_nine": [
+      "address",
+      "attributes",
+      "city",
+      "date_modified",
+      "date_posted",
+      "description",
+      "detail_url",
+      "district",
+      "facilities",
+      "flags",
+      "http_status",
+      "latitude",
+      "listing_id",
+      "listing_record_hash",
+      "listing_url",
+      "longitude",
+      "old_price",
+      "parser",
+      "poi",
+      "price_text",
+      "province",
+      "record_hash",
+      "scraped_at",
+      "source_name",
+      "title"
+    ],
+    "raywhite": [
+      "address",
+      "attributes",
+      "city",
+      "date_modified",
+      "date_posted",
+      "description",
+      "detail_url",
+      "district",
+      "facilities",
+      "flags",
+      "http_status",
+      "latitude",
+      "listing_id",
+      "listing_record_hash",
+      "listing_url",
+      "longitude",
+      "old_price",
+      "parser",
+      "poi",
+      "price_text",
+      "province",
+      "record_hash",
+      "scraped_at",
+      "source_name",
+      "title"
+    ],
+    "remax": [
+      "address",
+      "attributes",
+      "city",
+      "date_modified",
+      "date_posted",
+      "description",
+      "detail_url",
+      "district",
+      "facilities",
+      "flags",
+      "http_status",
+      "latitude",
+      "listing_id",
+      "listing_record_hash",
+      "listing_url",
+      "longitude",
+      "old_price",
+      "parser",
+      "poi",
+      "price_text",
+      "province",
+      "record_hash",
+      "scraped_at",
+      "source_name",
+      "title"
+    ],
+    "rumah123": [
+      "address",
+      "attributes",
+      "city",
+      "date_modified",
+      "date_posted",
+      "description",
+      "detail_url",
+      "district",
+      "facilities",
+      "flags",
+      "http_status",
+      "latitude",
+      "listing_id",
+      "listing_record_hash",
+      "listing_url",
+      "longitude",
+      "old_price",
+      "parser",
+      "poi",
+      "price_text",
+      "province",
+      "record_hash",
+      "scraped_at",
+      "source_name",
+      "title"
+    ]
+  },
+  "total_files": 20,
+  "actual_rows": 61817
+}
