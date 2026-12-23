@@ -1,0 +1,225 @@
+{
+  "dataset": "cleaned_property_listings_and_details",
+  "format": "CSV UTF-8",
+  "split_rows": 5000,
+  "created_at": "2026-12-23T08:57:01.184644+07:00",
+  "total_records": 70396,
+  "files_by_site": {
+    "brighton": {
+      "records": 36,
+      "canonical_field_coverage": {
+        "price": 21,
+        "land_area": 9,
+        "building_area": 6,
+        "address": 29
+      },
+      "detail_available": 36,
+      "files": [
+        {
+          "file": "brighton_part_0001.csv",
+          "rows": 36
+        }
+      ]
+    },
+    "era": {
+      "records": 513,
+      "canonical_field_coverage": {
+        "price": 513,
+        "land_area": 513,
+        "building_area": 513,
+        "address": 513
+      },
+      "detail_available": 513,
+      "files": [
+        {
+          "file": "era_part_0001.csv",
+          "rows": 513
+        }
+      ]
+    },
+    "harcourts": {
+      "records": 5740,
+      "canonical_field_coverage": {
+        "price": 5740,
+        "land_area": 3150,
+        "building_area": 2315,
+        "address": 5740
+      },
+      "detail_available": 5739,
+      "files": [
+        {
+          "file": "harcourts_part_0001.csv",
+          "rows": 5000
+        },
+        {
+          "file": "harcourts_part_0002.csv",
+          "rows": 740
+        }
+      ]
+    },
+    "knightfrank": {
+      "records": 140,
+      "canonical_field_coverage": {
+        "price": 94,
+        "land_area": 58,
+        "building_area": 75,
+        "address": 140
+      },
+      "detail_available": 1,
+      "files": [
+        {
+          "file": "knightfrank_part_0001.csv",
+          "rows": 140
+        }
+      ]
+    },
+    "lamudi": {
+      "records": 180,
+      "canonical_field_coverage": {
+        "price": 180,
+        "land_area": 87,
+        "building_area": 178,
+        "address": 180
+      },
+      "detail_available": 175,
+      "files": [
+        {
+          "file": "lamudi_part_0001.csv",
+          "rows": 180
+        }
+      ]
+    },
+    "ninety_nine": {
+      "records": 4250,
+      "canonical_field_coverage": {
+        "price": 4216,
+        "land_area": 2880,
+        "building_area": 3913,
+        "address": 4217
+      },
+      "detail_available": 4250,
+      "files": [
+        {
+          "file": "ninety_nine_part_0001.csv",
+          "rows": 4250
+        }
+      ]
+    },
+    "olx": {
+      "records": 8425,
+      "canonical_field_coverage": {
+        "price": 8425,
+        "land_area": 66,
+        "building_area": 3583,
+        "address": 8425
+      },
+      "detail_available": 0,
+      "files": [
+        {
+          "file": "olx_part_0001.csv",
+          "rows": 5000
+        },
+        {
+          "file": "olx_part_0002.csv",
+          "rows": 3425
+        }
+      ]
+    },
+    "raywhite": {
+      "records": 20658,
+      "canonical_field_coverage": {
+        "price": 20548,
+        "land_area": 20606,
+        "building_area": 20587,
+        "address": 20618
+      },
+      "detail_available": 20655,
+      "files": [
+        {
+          "file": "raywhite_part_0001.csv",
+          "rows": 5000
+        },
+        {
+          "file": "raywhite_part_0002.csv",
+          "rows": 5000
+        },
+        {
+          "file": "raywhite_part_0003.csv",
+          "rows": 5000
+        },
+        {
+          "file": "raywhite_part_0004.csv",
+          "rows": 5000
+        },
+        {
+          "file": "raywhite_part_0005.csv",
+          "rows": 658
+        }
+      ]
+    },
+    "remax": {
+      "records": 371,
+      "canonical_field_coverage": {
+        "price": 371,
+        "land_area": 72,
+        "building_area": 64,
+        "address": 371
+      },
+      "detail_available": 371,
+      "files": [
+        {
+          "file": "remax_part_0001.csv",
+          "rows": 371
+        }
+      ]
+    },
+    "rumah123": {
+      "records": 30083,
+      "canonical_field_coverage": {
+        "price": 30029,
+        "land_area": 22892,
+        "building_area": 27068,
+        "address": 30083
+      },
+      "detail_available": 30077,
+      "files": [
+        {
+          "file": "rumah123_part_0001.csv",
+          "rows": 5000
+        },
+        {
+          "file": "rumah123_part_0002.csv",
+          "rows": 5000
+        },
+        {
+          "file": "rumah123_part_0003.csv",
+          "rows": 5000
+        },
+        {
+          "file": "rumah123_part_0004.csv",
+          "rows": 5000
+        },
+        {
+          "file": "rumah123_part_0005.csv",
+          "rows": 5000
+        },
+        {
+          "file": "rumah123_part_0006.csv",
+          "rows": 5000
+        },
+        {
+          "file": "rumah123_part_0007.csv",
+          "rows": 83
+        }
+      ]
+    }
+  },
+  "field_notes": {
+    "price": "Preferred listing price, then detail page price, then an explicitly labelled price in the detail description.",
+    "land_area": "Mapped from listing fields, detail attributes, then labelled land area text.",
+    "building_area": "Mapped from listing fields, detail attributes, then labelled building area text.",
+    "address": "Preferred listing address, then listing location, then detail address. Source columns are retained.",
+    "detail_available": "False means listing data exists but its detail page was not collected successfully."
+  },
+  "total_files": 22
+}
